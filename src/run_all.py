@@ -1,6 +1,8 @@
-"""모든 단계를 처음부터 순서대로 실행한다 (데이터 생성 → 탐색 → 베이스라인 → 점검 → 회귀 → 분류 → 정책 → 보너스).
+"""모든 단계를 처음부터 순서대로 실행한다 (데이터 생성 → 탐색 → 베이스라인 → 점검 → 회귀 → 분류 → 정책 → 보너스 → 모델 동작 그림).
 
 실행: uv run python src/run_all.py (저장소 맨 위 폴더에서)
+
+src/compare_frameworks.py는 XGBoost/LightGBM을 임시로 붙여 실행하는 비교 실험이라 여기에 넣지 않았다(README "실제 프레임워크와 비교").
 """
 
 import subprocess
@@ -20,6 +22,7 @@ STEPS = [
     "run_classification.py",
     "run_policy.py",
     "run_bonus.py",
+    "explain_models.py",
 ]
 
 
