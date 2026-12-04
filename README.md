@@ -2,303 +2,601 @@
 
 > 분야: AI/SW 심화 · 머신러닝 · 학습시간: 80시간 · 필수
 >
-> 과제 명세 원문: [docs/A5-1.pdf](docs/A5-1.pdf)
+> 과제 명세 원문: [docs/A5-1.pdf](docs/A5-1.pdf) · 공부 순서와 개념 정리: [STUDY.md](STUDY.md)
 
 ## 목차
 
 - [프로젝트 개요](#프로젝트-개요)
-- [학습 목표](#학습-목표)
-- [최종 결과물](#최종-결과물)
-- [프로젝트 구조](#프로젝트-구조)
-- [개발 환경과 제약 사항](#개발-환경과-제약-사항)
-- [데이터셋 후보](#데이터셋-후보)
+- [결과 요약](#결과-요약)
+- [성능 비교 리포트: 베이스라인 vs 머신러닝](#성능-비교-리포트-베이스라인-vs-머신러닝)
+- [신용 점수 예측 (회귀)](#신용-점수-예측-회귀)
+- [연체 위험 예측 (분류)](#연체-위험-예측-분류)
+- [앙상블과 특징 중요도](#앙상블과-특징-중요도)
+- [임계값과 승인/보류/거절 정책](#임계값과-승인보류거절-정책)
+- [설치 방법](#설치-방법)
 - [실행 방법](#실행-방법)
+- [프로젝트 구조와 흐름](#프로젝트-구조와-흐름)
+- [저장한 모델 재사용 (A5-2 연결)](#저장한-모델-재사용-a5-2-연결)
+- [평가 항목별 위치](#평가-항목별-위치)
 - [할 일](#할-일)
 - [보너스 과제](#보너스-과제)
-- [결과 예시 (명세 참고)](#결과-예시-명세-참고)
-- [결과 요약](#결과-요약)
+- [데이터셋](#데이터셋)
 - [명세에서 확인할 점](#명세에서-확인할-점)
 - [참고 자료](#참고-자료)
 
 ## 프로젝트 개요
 
-머신러닝 파이프라인(pipeline, 데이터 전처리 → 모델 학습 → 성능 평가를 하나의 흐름으로 묶은 자동화 시스템)은 대출 심사, 이상 거래 탐지, 불량품 선별처럼 신뢰성이 중요한 곳에 쓰인다. 이 미션에서는 은행의 신용리스크 담당자 입장에서 고객의 대출 승인/거절/보류 정책을 결정하는 AI 모델을 만든다. 명세가 준 코드로 가상의 금융 데이터(신용 점수와 연체 기록)를 생성하고, 사람이 정한 if-else 규칙(규칙 기반 베이스라인, 비교 기준이 되는 가장 단순한 모델)과 머신러닝 모델의 성능을 숫자로 비교한다. 같은 데이터로 **회귀**(숫자 값 예측: 신용 점수)와 **분류**(범주 예측: 연체 여부)를 모두 풀어 보며, 문제 유형에 따라 지표·모델·해석이 어떻게 달라지는지 체감하는 것이 핵심이다. 또한 데이터 불균형(한쪽 정답이 훨씬 적은 상태) 처리, 규제(Regularization, 모델이 학습 데이터에만 지나치게 맞춰지지 않게 가중치 크기를 억제하는 방법), 앙상블(여러 모델을 합쳐 쓰는 방법)을 경험한다.
+은행 신용리스크 담당자의 입장에서, 고객 정보 6개로 **신용 점수(회귀)** 와 **연체 여부(분류)** 를 예측하는 Scikit-learn 파이프라인을 만들었다. 사람이 정한 if-else 규칙(베이스라인)과 머신러닝 모델을 같은 Test Set에서 숫자로 비교하고, 연체 확률로 대출 **승인/보류/거절** 정책까지 정했다.
 
-**핵심 과제** (명세의 "기능 요구 사항")
-
-1. 제공된 코드로 `finance_data.csv`를 생성하고 Git 환경(`.gitignore`)을 구성한다.
-2. 규칙 5개 이상의 if-else 베이스라인을 만들고 성능을 측정한다.
-3. Scikit-learn `Pipeline`/`ColumnTransformer`로 전처리를 모듈화하고, fit은 Train Set에서만 한다.
-4. 회귀(Ridge, Lasso), 불균형을 처리한 분류, GridSearchCV로 튜닝한 앙상블 모델을 만들고 평가한다.
-
-## 학습 목표
-
-과제를 마치면 아래를 스스로 설명할 수 있어야 한다. (명세 "과제 목표")
-
-- 규칙 기반 시스템 대비 머신러닝의 장점과 한계 (정량적 근거와 함께)
-- 지도 학습 파이프라인의 단계별 역할과 데이터 누수(Data Leakage) 방지 원리
-- 회귀와 분류 문제의 차이와 적절한 평가지표 구분
-- 과대적합을 해결하기 위한 규제(L1/L2)의 동작 방식
-- 데이터 불균형 문제 해결을 위한 리샘플링 및 가중치 조정 방식
-
-## 최종 결과물
-
-GitHub 레포지토리 URL로 제출한다.
-
-| 결과물 | 경로 | 포함할 내용 | 상태 |
+| 단계 | 한 일 | 코드 | 결과 |
 |---|---|---|---|
-| 데이터 생성 코드 | `data_gen.py` (예정) | 명세의 데이터 생성 코드, 실행하면 `finance_data.csv`(10,000건) 생성 | ⬜ |
-| 베이스라인 vs 머신러닝 비교 시스템 | (예정) | 입력 `finance_data.csv`, 출력 규칙 기반 모델과 ML 모델의 성능 비교표 (Accuracy, F1-Score, AUC) | ⬜ |
-| 신용 점수 예측 모델 (회귀) | (예정) | 입력: 소득, 부채 비율, 연체 이력 등 6개 변수 / 출력: 0~1000 범위의 신용 점수 예측값, 규제 강도(Alpha)별 계수 변화 그래프, RMSE·MAE·R² 중 2개 이상 산출 및 비교표 | ⬜ |
-| 연체 위험 예측 모델 (분류) | (예정) | 입력: 동일한 고객 데이터 / 출력: 연체 확률(0~1), Confusion Matrix, ROC-AUC 곡선 | ⬜ |
-| README.md | `README.md` | 프로젝트 개요, 실행 방법, 성능 비교 리포트 (베이스라인 vs ML 비교표 포함) | ⬜ |
-| requirements.txt | `requirements.txt` | 실행에 필요한 라이브러리 및 버전 명세 | ⬜ |
-| .gitignore | `.gitignore` | 데이터 파일(`*.csv`)이 저장소에 올라가지 않도록 설정 | ⬜ |
+| 데이터 | 명세 코드 그대로 `finance_data.csv` 생성 (10,000건, 연체 12.01%) | [data_gen.py](data_gen.py), [explore_data.py](explore_data.py) | [로그](logs/explore_data.log), [그림](figures/data_overview.png) |
+| 베이스라인 | if-else 규칙 6개 | [src/baseline.py](src/baseline.py), [run_baseline.py](run_baseline.py) | [로그](logs/baseline.log) |
+| 파이프라인 | `Pipeline` + `ColumnTransformer`(대치 → 스케일링 / 대치 → One-Hot), Train에서만 fit | [src/preprocess.py](src/preprocess.py), [check_pipeline.py](check_pipeline.py) | [누수 점검 로그](logs/check_pipeline.log) |
+| 회귀 | Ridge, Lasso × Alpha 0.01~100, 계수 변화 그래프, RMSE·MAE·R² | [run_regression.py](run_regression.py) | [로그](logs/regression.log), [그림](figures/regression_coef_path.png) |
+| 분류 | 로지스틱 회귀(불균형 처리 없음/balanced/SMOTE), 결정 트리, Random Forest, HistGradientBoosting + GridSearchCV | [run_classification.py](run_classification.py) | [로그](logs/classification.log), [혼동 행렬](figures/clf_confusion_matrix.png), [ROC](figures/clf_roc_curve.png) |
+| 정책 | 비용 기준 임계값, 승인/보류/거절 3구간 | [run_policy.py](run_policy.py) | [로그](logs/policy.log), [그림](figures/policy_threshold.png) |
+| 보너스 | 직접 만든 Transformer, `.py` 모듈화, Learning Curve | [src/features.py](src/features.py), [run_bonus.py](run_bonus.py) | [로그](logs/bonus.log), [그림](figures/bonus_learning_curve.png) |
 
-## 프로젝트 구조
+**핵심 결론**
+- **ML이 규칙보다 낫다.** 같은 Test 2,000건에서 F1이 0.5125 → 0.6274(+22.4%), AUC가 0.8419 → 0.9505(+12.9%)로 올랐다. 규칙은 정상 고객 323명을 거절했다. ML은 연체자를 더 많이 잡으면서(194 → 213명) 오탐을 226명으로 줄였다.
+- **최종 모델은 로지스틱 회귀(balanced)** 다. 튜닝한 Random Forest(AUC 0.9427)와 HistGradientBoosting(0.9450)은 로지스틱 회귀(0.9505)를 넘지 못했다. 정답이 **선형 공식**으로 만들어진 데이터라 직선 경계 모델이 이미 맞는 모양이기 때문이다. 앙상블의 효과는 "단일 결정 트리 대비"로 분명히 보였다(CV AUC 0.7374 → 0.9445, [앙상블과 특징 중요도](#앙상블과-특징-중요도)).
+- **회귀**: Ridge R² 0.861, RMSE 30.13. 잔차 표준편차 30.1이 생성 코드의 노이즈 30과 같다. 이 데이터에서 더 줄일 수 없는 오차까지 내려왔다는 뜻이다. Lasso는 Alpha 1에서 생성 공식에 없는 세 변수(나이, 소비 점수, 카드 수)의 계수를 정확히 0으로 만들었다.
 
-명세의 결과물 기준으로 만들 구조다. 아직 만들지 않은 파일은 (예정)으로 표시한다. `data_gen.py`와 `finance_data.csv`는 명세가 정한 이름이고, 나머지 파일 이름은 구현하면서 바뀔 수 있다.
+## 결과 요약
 
-```
-codyssey_A5-1/
-├── data_gen.py             # (예정) 명세 제공 데이터 생성 코드
-├── finance_data.csv        # (예정) 생성 데이터, .gitignore로 업로드 제외
-├── notebooks/
-│   └── ...                 # (예정) 베이스라인, 파이프라인, 회귀, 분류, 앙상블 실험
-├── outputs/                # (예정) 계수 변화 그래프, 혼동 행렬, ROC 곡선 그림
-├── docs/
-│   └── A5-1.pdf            # 과제 명세
-├── .gitignore              # *.csv 제외
-├── requirements.txt        # (예정) 라이브러리 및 버전
-└── README.md
-```
+모든 숫자는 `uv run python run_all.py` 한 번으로 다시 나온다(seed 42). Test Set은 2,000건(연체 240건)이다.
 
-## 개발 환경과 제약 사항
-
-**개발 환경**
-
-- Python 3.10 이상
-- 필수 라이브러리: Scikit-learn, Pandas, NumPy, Matplotlib/Seaborn만 사용한다.
-- 선택 허용 라이브러리: imbalanced-learn(SMOTE), XGBoost. 사용 시 `requirements.txt`에 버전을 명시한다.
-
-**금지 사항**
-
-- 딥러닝 프레임워크(PyTorch, TensorFlow)는 사용하지 않는다.
-- 외부 데이터는 사용하지 않는다.
-- 생성된 데이터를 임의로 수정하지 않는다. (의도적인 노이즈와 불균형이 들어 있다)
-
-**데이터셋 조건**
-
-- 반드시 명세가 제공한 코드(`data_gen.py`)로 생성한 데이터를 사용한다.
-- 샘플 10,000건, `random_state` 42. 특성 6개(`age`, `annual_income`, `spending_score`, `debt_ratio`, `credit_card_count`, `overdue_count_6m`)와 타겟 2개(`credit_score`: 회귀용, `is_overdue`: 분류용)
-- `is_overdue` 비율은 약 10~15%로, 불균형 처리의 효과를 볼 수 있게 설계되어 있다.
-
-**형상 관리**
-
-- 기능 단위(전처리, 모델링, 문서화)로 커밋(Commit) 로그를 남긴다.
-
-## 데이터셋 후보
-
-**결론부터: 이 과제의 데이터는 명세가 정해 두었다.** 명세가 준 코드를 `data_gen.py`로 저장해 실행하면 나오는 `finance_data.csv`가 유일한 과제 데이터다. 명세 7. 제약 사항은 "반드시 제공된 코드로 생성한 데이터를 사용하며, 외부 데이터는 사용하지 않는다"고 적고 있다. 그래서 공개 데이터셋을 고를 일은 없고, 아래 공개 데이터는 과제 밖에서 따로 연습할 때만 참고한다(2026-11-23 기준 조사).
-
-**명세가 데이터에 요구하는 것**
-
-| 필요한 것 | 어디서 필요한가 |
-|---|---|
-| 제공 코드로 만든 `finance_data.csv` 10,000건 | 최종 결과물 1, 할 일 1 |
-| 생성된 데이터를 임의로 수정하지 않기 (노이즈와 불균형이 일부러 들어 있다) | 할 일 1 |
-| 데이터 파일(`*.csv`)을 저장소에 올리지 않기 (`.gitignore`) | 할 일 1 |
-| 외부 데이터 사용 금지 | 제약 사항 |
-| 회귀 타겟 `credit_score`, 분류 타겟 `is_overdue` | 최종 결과물 2, 3 |
-
-### 과제 데이터: `finance_data.csv` 만들기
-
-1. 명세(또는 [docs/A5-1.pdf](docs/A5-1.pdf))의 "[참고: 데이터 생성 코드]"를 한 글자도 바꾸지 않고 레포 맨 위 폴더에 `data_gen.py`로 저장한다.
-2. `python data_gen.py`를 실행한다. 같은 폴더에 `finance_data.csv`가 생긴다.
-3. 화면에 "전체 샘플 수: 10000"과 연체(1) 비율이 나오는지 본다.
-
-코드가 `np.random.seed(42)`로 난수를 고정하므로, 누가 언제 실행해도 같은 파일이 나온다. 명세 코드를 그대로 실행해 확인한 값은 다음과 같다(2026-11-23).
-
-| 항목 | 값 |
-|---|---|
-| 행 수, 컬럼 수 | 10,000행, 8컬럼 (특성 6개 + 타겟 2개) |
-| 빈 값(결측치) | 0개 |
-| `is_overdue` = 1 비율 | 12.01% (1,201건). 명세가 말한 10~15% 안이다 |
-| `credit_score` 범위 | 78 ~ 676 (평균 약 375). 0~1000으로 자르지만 실제로는 700을 넘지 않는다 |
-| 연체 판정 기준 점수 | `credit_score`가 292 미만(하위 15%)이고, 그중 무작위로 약 80%만 연체(1) |
-| `annual_income`이 1,500으로 바뀐 행 | 408건 (원래 1,500보다 작았던 값) |
-| 특성끼리의 상관 | 6개 특성이 서로 따로 만들어져 상관계수가 거의 0 (절댓값 0.02 이하) |
-
-데이터 파일은 `data/` 폴더가 아니라 레포 맨 위에 생긴다. 명세 코드가 실행한 폴더에 바로 저장하기 때문이다.
-
-### 연습용 공개 신용 데이터 (과제에는 쓰지 않음)
-
-과제가 끝난 뒤 "진짜 금융 데이터에서도 같은 파이프라인이 통하는지" 따로 실험해 보고 싶을 때만 참고한다. **이 레포의 과제 코드, 결과표, 커밋에는 넣지 않는다.** 받는다면 이 레포 밖의 다른 폴더에서 다룬다.
-
-라이선스는 "(확인)"이라고 적은 것만 데이터셋의 원래 페이지에서 직접 확인했다.
-
-| 데이터셋 | 라이선스 | 규모 | 판단 |
+| 항목 | 명세 기준 | 결과 | 통과 |
 |---|---|---|---|
-| [Statlog (German Credit Data)](https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data) (UCI) | CC BY 4.0 (확인) | 1,000건, 특성 20개 (범주형 + 정수), 결측치 없음 | **연습용 1순위.** 작고 범주형이 많아 명세의 "범주형 인코딩" 단계를 실제로 써 볼 수 있다. 타겟은 좋은/나쁜 신용 2종 |
-| [Default of Credit Card Clients](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients) (UCI, 대만) | CC BY 4.0 (확인) | 30,000건, 특성 23개, 결측치 없음 | 연습용 2순위. 다음 달 연체 여부(1/0)가 타겟이라 이 과제의 `is_overdue`와 문제 모양이 가장 비슷하다 |
-| [Give Me Some Credit](https://www.kaggle.com/competitions/GiveMeSomeCredit/data) (Kaggle 대회) | 공개 라이선스 없음. 데이터 페이지에 "Subject to Competition Rules"라고만 적혀 있다 (확인) | 2년 안 심각한 연체 여부 예측 | 대회 규칙에 동의해야 받을 수 있고, 팀 밖으로 데이터를 공유할 수 없다. 레포에 올리면 안 된다 |
-| [Home Credit Default Risk](https://www.kaggle.com/competitions/home-credit-default-risk/rules) (Kaggle 대회) | 대회 규칙상 대회 목적으로만 사용 가능, 재배포 금지 (확인) | 여러 테이블로 나뉜 대출 신청 데이터 | 규칙상 대회 목적 외 사용이 막혀 있어 연습용으로도 권하지 않는다 |
-| [Lending Club](https://www.kaggle.com/datasets/wordsforthewise/lending-club) (Kaggle 업로드본) | 업로더가 CC0으로 표기 (Kaggle API 메타데이터로 확인). 하지만 원래 주인은 LendingClub이고, 업로더 스스로 LendingClub 다운로드 약관 문제를 언급한다 → 실제 권리는 불명확 | 약 648MB (2007년부터의 승인·거절 대출) | 너무 크고 권리 관계가 분명하지 않다. 권하지 않는다 |
+| 생성 데이터 건수 | 10,000건 | 10,000건, 8열, 결측치 0 ([로그](logs/explore_data.log)) | ✅ |
+| 연체(1) 비율 | 약 10~15% (불균형) | 12.01% (1,201건) | ✅ |
+| `.gitignore` | `*.csv` 업로드 제외 | `*.csv` 포함 | ✅ |
+| 베이스라인 규칙 수 | 최소 5개 if-else | 6개 (`rule_based_predict`) | ✅ |
+| 베이스라인 지표 | Accuracy, Precision, Recall, F1 | 0.8155, 0.3752, 0.8083, 0.5125 (+ AUC 0.8419) | ✅ |
+| 전처리 모듈화 | `Pipeline` 또는 `ColumnTransformer` | 둘 다 사용, 회귀·분류 공통 | ✅ |
+| 수치형/범주형 처리 | 대치 후 스케일링 / 인코딩 | 수치형 SimpleImputer → StandardScaler, 범주형 SimpleImputer → OneHotEncoder | ✅ |
+| fit 위치 | Train Set에서만 | Scaler 평균 = Train 평균 ≠ 전체 평균 확인 ([점검 로그](logs/check_pipeline.log)) | ✅ |
+| Train/Test 분할 | 8:2, stratified, `random_state=42` | 8,000 / 2,000, 연체 12.01% / 12.00% | ✅ |
+| Cross-Validation | 5-fold (권장) | `StratifiedKFold(5)` (회귀는 `KFold(5)`) | ✅ |
+| Ridge/Lasso Alpha | 0.01, 0.1, 1, 10, 100 + 계수 변화 그래프 | [regression_coef_path.png](figures/regression_coef_path.png) | ✅ |
+| 회귀 지표 | RMSE, MAE, R² 중 2개 이상 | 3개 모두 (Ridge α=1: 30.13, 23.93, 0.861) | ✅ |
+| 신용 점수 범위 | 0~1000 | 예측값을 `np.clip(0, 1000)`으로 자른다. 자르기 전 범위도 109~620 | ✅ |
+| 불균형 처리 | `class_weight='balanced'` 또는 SMOTE | 둘 다 적용해 비교 | ✅ |
+| 연체 확률 | 0~1 | `predict_proba`, 범위 0.0000~0.9994 | ✅ |
+| Confusion Matrix | 시각화 | [clf_confusion_matrix.png](figures/clf_confusion_matrix.png) | ✅ |
+| ROC-AUC | 곡선 + AUC 값 명시 | [clf_roc_curve.png](figures/clf_roc_curve.png), 범례에 모델별 AUC | ✅ |
+| 앙상블 + GridSearchCV | RF 또는 XGBoost, 후보 ≤ 5개/파라미터, 조합 ≤ 100개 | RF 60조합, HGB 24조합, 결정 트리 20조합, LR 5조합 | ✅ |
+| (권장) 특징 중요도 + 해석 3줄 | 시각화와 요약 | [clf_feature_importance.png](figures/clf_feature_importance.png), [해석](#앙상블과-특징-중요도) | ✅ |
+| 성능 비교표 | 규칙 vs ML (Accuracy, F1, AUC) | [성능 비교 리포트](#성능-비교-리포트-베이스라인-vs-머신러닝) | ✅ |
+| requirements.txt | 라이브러리 버전 명시 | `uv export`로 생성 | ✅ |
+| (보너스 1) Custom Transformer | `BaseEstimator` 상속 | `FinanceFeatureEngineer` | ✅ |
+| (보너스 2) 모듈화 | `.py` 스크립트 | 노트북 없이 `src/` + `run_*.py` | ✅ |
+| (보너스 3) Learning Curve | Train/Validation 변화 시각화 | [bonus_learning_curve.png](figures/bonus_learning_curve.png) | ✅ |
 
-### 데이터를 다룰 때 주의할 점
+## 성능 비교 리포트: 베이스라인 vs 머신러닝
 
-- **데이터를 바꾸지 않는다.** 노이즈와 불균형은 일부러 넣은 것이다. 이상해 보이는 값(예: 소득이 1,500인 행)도 지우거나 고치지 않고, 필요한 처리는 파이프라인 안에서 Train Set 기준으로만 한다.
-- **`.gitignore`에 `*.csv`를 넣는다.** 지금 `.gitignore`에는 `*.csv`가 없다. `finance_data.csv`를 만들기 전에 추가해야 실수로 커밋되지 않는다(할 일 1).
-- **`credit_score` → `is_overdue` 누수.** `is_overdue`는 `credit_score`가 292 미만인지로 정해진다(그 위로는 연체가 한 건도 없다). 분류 모델에 `credit_score`를 넣으면 정답을 거의 알려 주는 셈이다. [명세에서 확인할 점](#명세에서-확인할-점) 참고.
-- **타겟과 상관없는 특성이 있다.** 생성 코드를 보면 `credit_score`는 `annual_income`, `overdue_count_6m`, `debt_ratio`와 노이즈로만 계산되고, `age`, `spending_score`, `credit_card_count`는 어느 타겟에도 쓰이지 않는다. 그래서 Lasso는 이 세 변수의 가중치를 0으로 만들 가능성이 크고, "카드 과다 보유" 같은 규칙은 베이스라인 성능을 올리지 못한다. 버그가 아니라 데이터가 그렇게 만들어진 것이므로, 결과를 해석할 때 이 사실을 근거로 쓴다.
-- **코드 주석과 실제 동작이 다르다.** 주석은 "소득이 음수인 경우 0으로 처리"라고 하지만, 코드는 1,500보다 작은 소득을 모두 1,500으로 바꾼다. 또 주석은 "부채 비율이 높으면 연체 확률 증가"라고 하지만, `is_overdue`는 `credit_score`와 무작위 값으로만 정해진다(부채 비율은 `credit_score`를 거쳐 간접적으로만 영향을 준다). 코드를 고치지 말고, README에 해석할 때만 반영한다.
-- **연습용 공개 데이터는 섞지 않는다.** 과제 결과표와 그래프는 모두 `finance_data.csv`로만 만든다. 공개 데이터 실험은 이 레포 밖에서 하고, 하더라도 출처와 라이선스를 적는다(예: German Credit은 CC BY 4.0이라 출처 표기가 필요하다).
+Test 2,000건, 확률 모델은 임계값 0.5로 판정했다. 베이스라인의 AUC는 "걸린 규칙 수(0~6)"를 위험 점수로 써서 계산했다([명세에서 확인할 점](#명세에서-확인할-점)). 출처: [logs/classification.log](logs/classification.log)
+
+| 모델 | Accuracy | Precision | Recall | F1-Score | AUC | CV AUC (Train 5-fold) |
+|---|---|---|---|---|---|---|
+| 규칙 기반 베이스라인 (규칙 6개) | 0.8155 | 0.3752 | 0.8083 | 0.5125 | 0.8419 | - |
+| Logistic Regression (불균형 처리 없음) | **0.9205** | **0.7077** | 0.5750 | 0.6345 | 0.9505 | 0.9537 |
+| Logistic Regression (SMOTE) | 0.8845 | 0.5109 | 0.8750 | **0.6452** | 0.9504 | 0.9538 |
+| **Logistic Regression (balanced)** ← 최종 | 0.8735 | 0.4852 | **0.8875** | 0.6274 | **0.9505** | **0.9539** |
+| Decision Tree (balanced, 튜닝) | 0.8450 | 0.4268 | 0.8500 | 0.5682 | 0.9258 | 0.9360 |
+| Random Forest (balanced, 튜닝) | 0.8730 | 0.4836 | 0.8583 | 0.6186 | 0.9427 | 0.9480 |
+| HistGradientBoosting (balanced, 튜닝) | 0.8675 | 0.4719 | 0.8750 | 0.6131 | 0.9450 | 0.9515 |
+| 참고: 모두 정상(0)이라고 찍기 | 0.8800 | 0.0000 | 0.0000 | 0.0000 | 0.5000 | - |
+
+**요약 문장**: ML 모델(로지스틱 회귀, balanced)이 규칙 기반 베이스라인 대비 **F1-Score 22.4%, AUC 12.9% 향상**했다. Lasso 규제 강도(Alpha)를 1로 설정했을 때 나이, 소비 점수, 카드 수 세 변수의 가중치가 0이 되어 제거되었다.
+
+**최종 모델을 고른 방법**: Test 점수가 아니라 **Train 5-fold CV AUC**가 가장 높은 모델을 골랐다(0.9539). Test로 고르면 Test가 "처음 보는 시험"이 아니게 된다. 불균형 처리 없는 LR, SMOTE LR과의 CV AUC 차이는 0.0002 이하로 사실상 같다.
+
+**읽는 법**
+- **Accuracy가 가장 높은 모델이 가장 좋은 모델은 아니다.** 불균형 처리 없는 LR이 Accuracy 0.9205로 1등이지만, 연체자 240명 중 102명을 놓쳤다(Recall 0.575). 모두 정상이라고 찍어도 Accuracy는 0.88이 나온다. 그래서 모델은 순서를 보는 AUC로 고르고, 실제 판정 품질은 F1과 Recall로 본다.
+- **규칙의 약점은 오탐(FP)이다.** 규칙은 25.85%(517명)를 연체로 판정해 Recall 0.81을 얻었지만, 그중 323명은 정상 고객이었다. ML(balanced)은 439명만 연체로 보고도 213명을 잡았다.
+- **명세 예시의 규칙 4개**(카드 과다 보유 포함)는 F1 0.3226, AUC 0.6985였다([logs/baseline.log](logs/baseline.log)). 이것과 비교하면 ML의 F1 향상은 +94%다. 이 저장소의 규칙 6개는 연체·소득·부채를 조합해 예시보다 훨씬 강한 베이스라인이다. 그래서 향상 폭이 명세 예시(약 60%)보다 작게 나왔다.
+- **어떤 모델도 Precision 0.8을 넘기 어렵다.** 생성 코드는 `credit_score` < 292인 고객 중 무작위로 80%만 연체로 둔다. 진짜 `credit_score`를 알아도 Precision 0.80, F1 0.889가 한계다.
+
+**규칙별 기여** (Test, 처음 걸린 규칙 기준. [src/baseline.py](src/baseline.py))
+
+| 규칙 | 내용 | 걸린 고객 | 그중 실제 연체 | 적중률 |
+|---|---|---|---|---|
+| R1 | 최근 6개월 연체 3회 이상 | 26 | 16 | 0.615 |
+| R2 | 연체 2회 이상 + 부채 비율 50% 초과 | 79 | 42 | 0.532 |
+| R3 | 연 소득 2,500만원 미만 | 193 | 85 | 0.440 |
+| R4 | 부채 비율 80% 초과 + 연 소득 4,000만원 미만 | 85 | 30 | 0.353 |
+| R5 | 연체 1회 이상 + 연 소득 3,500만원 미만 | 53 | 20 | 0.377 |
+| R6 | 카드 8장 이상 + 소비 점수 80 초과 | 81 | 1 | **0.012** |
+| (없음) | 정상 판정 | 1,483 | 46 | 0.031 |
+
+R6(과소비)은 81명을 거절해 1명만 맞혔다. 카드 수와 소비 점수는 생성 공식에 없는 변수라 연체와 관계가 없다.
+- 상식으로 만든 규칙이 틀릴 수 있다는 것이 규칙 기반 시스템의 한계다.
+- 데이터로 이런 규칙을 걸러 내는 것이 학습의 장점이다.
+- 규칙은 데이터를 보기 전에 정했고, 결과를 본 뒤 고치지 않았다. 결과를 보고 고치면 사람이 Test로 학습한 셈이 된다.
+
+## 신용 점수 예측 (회귀)
+
+입력 6개로 `credit_score`를 예측하고, 예측값을 0~1000으로 자른다. 출처: [logs/regression.log](logs/regression.log)
+
+**Alpha별 Test 성능** (2,000건)
+
+| 모델 | Alpha | RMSE | MAE | R² | 계수가 정확히 0인 변수 수 |
+|---|---|---|---|---|---|
+| LinearRegression (규제 없음) | - | 30.126 | 23.933 | 0.861 | 0 |
+| Ridge | 0.01 / 0.1 / 1 | 30.126 | 23.933 | 0.861 | 0 |
+| Ridge | 10 | 30.129 | 23.934 | 0.861 | 0 |
+| Ridge | 100 | 30.167 | 23.951 | 0.861 | 0 |
+| Lasso | 0.01 | 30.126 | 23.932 | 0.861 | 0 |
+| Lasso | 0.1 | 30.128 | 23.930 | 0.861 | 0 |
+| Lasso | 1 | 30.220 | 23.977 | 0.860 | **3** (나이, 소비 점수, 카드 수) |
+| Lasso | 10 | 35.237 | 28.214 | 0.810 | 3 |
+| Lasso | 100 | 80.874 | 64.730 | 0.000 | 6 (모두) |
+
+5-fold CV(Train)로 고른 Alpha는 Ridge 1(CV RMSE 29.584), Lasso 0.1(CV RMSE 29.577)이다. 고른 Ridge를 [models/credit_score_ridge.joblib](models/credit_score_ridge.joblib)에 저장했다.
+
+![계수 변화](figures/regression_coef_path.png)
+
+**규제가 복잡도를 제어하는 방식 (그래프 근거)**
+- **Lasso (L1)**
+  - Alpha 0.01 → 1에서 나이·소비 점수·카드 수의 계수(−0.22, −0.16, 0.16)가 **정확히 0**이 되었다. 진짜 변수(연 소득 58.0, 연체 −35.9, 부채 −28.8)는 거의 그대로다.
+  - 쓸모없는 변수를 지워 모델을 단순하게 만들면서, 성능은 RMSE 0.1만 잃었다.
+  - Alpha 10에서는 진짜 변수도 깎여(연 소득 48.0) RMSE가 35.2로 나빠졌다. Alpha 100에서는 모든 계수가 0이 되어 평균만 찍는 모델(R² 0)이 되었다.
+- **Ridge (L2)**
+  - Alpha 0.01~100에서는 계수가 거의 변하지 않았다(연 소득 58.01 → 57.30). Ridge의 벌점 α × Σw²는 오차 제곱합과 비교되는데, 학습 데이터가 8,000건이라 오차 제곱합이 훨씬 크기 때문이다.
+  - 범위를 1,000,000까지 넓히면 Ridge도 모든 계수를 **0 쪽으로 부드럽게** 줄인다. Alpha 1,000에서 연 소득 51.6, 10,000에서 25.8로 줄어든다.
+  - 하지만 Alpha 1,000,000에서도 연 소득 0.46처럼 **0이 되지는 않는다**.
+
+![넓은 Alpha 범위](figures/regression_coef_path_wide.png)
+
+**원래 단위로 본 학습 결과**: LinearRegression 계수를 원래 단위로 되돌리면 생성 공식을 거의 정확히 찾았다.
+- 연 소득 0.0299 (공식 0.03), 연체 −50.04 (−50), 부채 비율 −100.04 (−100), 절편 300.9 (300)
+- 잔차 표준편차 30.11은 노이즈 표준편차 30과 같다. 그래서 규제나 더 복잡한 모델로 RMSE를 30 아래로 내릴 수는 없다.
+
+**이 데이터에서 규제가 성능을 올리지 못한 이유**: 변수 6개, 데이터 8,000건에 진짜 관계가 정확히 선형이라 과대적합할 여지가 거의 없다. Learning Curve에서도 학습 RMSE와 검증 RMSE가 640건부터 0.5 이내로 붙었다([보너스 3](#보너스-3-learning-curve-분석)). 이 데이터에서 규제의 효과는 "성능 향상"이 아니라 "변수 선택"(Lasso)으로 드러났다.
+
+![실제 vs 예측](figures/regression_pred_vs_actual.png)
+
+## 연체 위험 예측 (분류)
+
+입력은 회귀와 같은 6개 변수다. `credit_score`는 넣지 않았다. `is_overdue`가 `credit_score`로 만들어졌기 때문에, 넣으면 정답 누수가 된다. 출처: [logs/classification.log](logs/classification.log)
+
+![혼동 행렬](figures/clf_confusion_matrix.png)
+
+| 모델 | TN | FP (오탐) | FN (미탐) | TP |
+|---|---|---|---|---|
+| 규칙 기반 베이스라인 | 1,437 | 323 | 46 | 194 |
+| LR (불균형 처리 없음) | 1,703 | 57 | **102** | 138 |
+| LR (SMOTE) | 1,559 | 201 | 30 | 210 |
+| LR (balanced) | 1,534 | 226 | **27** | 213 |
+| Random Forest (balanced, 튜닝) | 1,540 | 220 | 34 | 206 |
+
+**불균형 처리의 효과**
+- 불균형 처리 없는 LR은 연체자 102명을 놓쳤다.
+- `class_weight='balanced'`(연체 1건의 벌점 4.16, 정상 0.57)를 주자 미탐이 27명으로 줄었다. 대신 오탐이 57 → 226명으로 늘었다.
+- AUC는 0.9505로 그대로다. 불균형 처리는 모델의 **순서 매기기 실력**을 바꾸지 않고, **확률을 위로 옮겨** 같은 임계값 0.5에서 더 많이 거절하게 만든다.
+- SMOTE도 거의 같은 효과였다(AUC 0.9504, 미탐 30).
+
+**class_weight를 최종으로 고른 이유**: SMOTE와 성능이 같고(CV AUC 0.9539 vs 0.9538), 데이터를 늘리지 않아 빠르며, 가짜 고객을 만들지 않아 설명이 쉽다. SMOTE는 Pipeline 안에서만(`imblearn.pipeline.Pipeline`) 써서 Train fold에만 적용했다.
+
+**Test Set에 적용하지 않는 이유 (숫자로 확인)** — [logs/check_pipeline.log](logs/check_pipeline.log)
+- SMOTE를 Train 전체에 먼저 하고 교차검증하면 CV AUC가 **0.9747**로 부풀었다.
+- Pipeline 안에서 하면 0.9409이고, 실제 Test AUC는 0.9393이었다.
+- 검증 데이터에 "학습 데이터로 만든 가짜 고객"이 섞이면 시험 문제를 미리 본 셈이 된다.
+- Test는 실제 고객 분포(연체 12%)를 흉내 내야 한다. 가짜 연체자를 섞으면 Precision·Accuracy가 실제와 다른 세상의 숫자가 된다.
+
+![ROC 곡선](figures/clf_roc_curve.png)
+
+**연체 확률 출력 예시** (Test 앞 4명)
+
+| 나이 | 연 소득 | 부채 비율 | 6개월 연체 | 실제 | P(연체) 최종 LR | P(연체) RF |
+|---|---|---|---|---|---|---|
+| 51 | 3,559 | 0.84 | 0 | 1 | 0.487 | 0.368 |
+| 22 | 3,021 | 0.25 | 0 | 0 | 0.177 | 0.139 |
+| 64 | 3,844 | 0.65 | 0 | 0 | 0.288 | 0.125 |
+| 35 | 6,048 | 0.37 | 1 | 0 | 0.077 | 0.016 |
+
+## 앙상블과 특징 중요도
+
+**GridSearchCV** (Train 5-fold, `scoring='roc_auc'`, 파라미터당 후보 5개 이하, 조합 100개 이하)
+
+| 모델 | 탐색 공간 | 조합 | 최적 파라미터 | CV AUC |
+|---|---|---|---|---|
+| Logistic Regression (balanced) | C: 0.001, 0.01, 0.1, 1, 10 | 5 | C = 0.01 | 0.9539 ± 0.0081 |
+| Decision Tree (balanced) | max_depth: 3, 4, 6, 8, None × min_samples_leaf: 1, 10, 30, 100 | 20 | depth 6, leaf 30 | 0.9360 ± 0.0124 |
+| Random Forest (balanced) | n_estimators: 100, 300 × max_depth: 4, 6, 8, 12, None × min_samples_leaf: 1, 10, 30 × max_features: sqrt, None | 60 | 300그루, depth None, leaf 10, sqrt | 0.9480 ± 0.0064 |
+| HistGradientBoosting (balanced) | learning_rate: 0.03, 0.1 × max_depth: 2, 3, None × max_iter: 100, 300 × l2: 0, 1 | 24 | lr 0.1, depth 2, 100회, l2 0 | 0.9515 ± 0.0074 |
+
+**단일 모델 대비 앙상블의 향상**
+
+| 비교 | 단일 결정 트리 | Random Forest (300그루) | 향상 |
+|---|---|---|---|
+| 튜닝한 모델끼리, Test AUC | 0.9258 | 0.9427 | +0.0169 |
+| 튜닝한 모델끼리, Test F1 | 0.5682 | 0.6186 | +0.0504 |
+| max_depth = 6, CV AUC | 0.9219 ± 0.0086 | 0.9470 ± 0.0068 | +0.0251 |
+| max_depth = None, Train AUC | 1.0000 | 1.0000 | - |
+| max_depth = None, CV AUC | 0.7374 ± **0.0202** | 0.9445 ± **0.0068** | **+0.2071** |
+
+**편향·분산으로 해석**
+- 깊이 제한 없는 트리 1그루는 Train을 다 외워(AUC 1.0) 검증에서 0.74로 떨어진다. fold마다 흔들림(표준편차 0.020)도 크다. **분산이 큰** 모델이다.
+- 같은 트리 300그루를 데이터와 변수를 다르게 뽑아 키운 뒤 확률을 평균 내면 달라진다. Train AUC는 똑같이 1.0인데 검증 AUC가 0.94로 오르고, 흔들림이 0.007로 줄었다. 트리마다 다른 실수가 평균에서 상쇄된 것이다(배깅 = **분산 감소**).
+- HistGradientBoosting은 깊이 2짜리 얕은 트리(혼자서는 편향이 큰 모델) 100개를 차례로 쌓아 앞 트리의 잔차를 고쳤다(부스팅 = **편향 감소**). 튜닝한 결정 트리보다 CV AUC가 0.0155 높다.
+- 그래도 두 앙상블 모두 로지스틱 회귀보다 낮았다.
+  - 정답 경계가 "선형 점수 < 292"라서, 직선 하나로 나누는 LR은 편향이 거의 없고 분산도 작다.
+  - 트리는 비스듬한 직선 경계를 계단 모양으로 흉내 내야 해서 오히려 손해다.
+  - **앙상블은 단일 트리의 한계를 극복했지만, 데이터 모양에 맞는 단순한 모델을 이기지는 못했다.** 실제 금융 데이터처럼 비선형 관계나 변수 간 상호작용이 있으면 결과가 달라질 수 있다.
+
+![특징 중요도](figures/clf_feature_importance.png)
+
+| 변수 | 불순도 감소 (MDI) | 순열 중요도 (Test AUC 감소) |
+|---|---|---|
+| 연 소득 | 0.5218 | 0.2258 ± 0.0062 |
+| 6개월 연체 횟수 | 0.2512 | 0.1130 ± 0.0069 |
+| 부채 비율 | 0.1630 | 0.0661 ± 0.0051 |
+| 소비 점수 | 0.0275 | −0.0009 ± 0.0007 |
+| 나이 | 0.0236 | 0.0006 ± 0.0008 |
+| 카드 수 | 0.0129 | 0.0011 ± 0.0005 |
+
+**해석 3줄 요약**
+1. **연 소득이 가장 중요하다.** 연 소득을 무작위로 섞으면 Test AUC가 0.226 떨어진다. 생성 공식에서 소득 1 표준편차(약 1,934만원)가 점수 58점을 움직여 효과가 가장 크다.
+2. **연체 횟수와 부채 비율이 그다음이다.** 연체 1회가 50점, 부채 비율 0.29(1 표준편차)가 29점을 깎는다. 공식의 크기 순서와 중요도 순서가 같다.
+3. **나이, 소비 점수, 카드 수는 쓸모가 없다.** 불순도 중요도는 0.01~0.03이 남지만(연속값이라 우연한 분할에 쓰임), 순열 중요도는 0에 가깝다. 생성 공식에 없는 변수이고, Lasso가 0으로 만든 변수와 같다.
+
+## 임계값과 승인/보류/거절 정책
+
+모델은 연체 확률만 낸다. 임계값은 비즈니스 비용으로 정한다. 출처: [logs/policy.log](logs/policy.log), 코드: [run_policy.py](run_policy.py)
+
+**오탐과 미탐 중 무엇이 더 심각한가**
+- 미탐(연체자를 승인)은 빌려준 원금을 잃는다.
+- 오탐(정상 고객을 거절)은 이자 수익과 고객 신뢰를 잃는다.
+- 보통 미탐이 더 비싸다. 여기서는 **미탐 1건 = 5, 오탐 1건 = 1**로 가정했다.
+- 임계값은 Test가 아니라 Train의 5-fold OOF 확률(그 고객을 학습에 안 쓴 모델이 낸 확률)로 정했다.
+
+| 임계값 | FN (미탐) | FP (오탐) | Test 비용 (5 × FN + FP) | Recall | Precision | F1 |
+|---|---|---|---|---|---|---|
+| 0.50 (기본값) | 27 | 226 | 361 | 0.8875 | 0.4852 | 0.6274 |
+| 0.52 (Train OOF 비용 최소) | 29 | 215 | 360 | 0.8792 | 0.4953 | 0.6336 |
+
+`class_weight='balanced'`가 이미 연체 쪽에 4.16 / 0.57 ≈ 7.3배 가중치를 주고 있다. 그래서 비용 5:1의 최적 임계값이 0.5 근처(0.52)로 나왔다. 비용 비율이 바뀌면 `run_policy.py`의 `COST_FN`, `COST_FP`만 고쳐 다시 돌리면 된다.
+
+**3구간 정책** (Train OOF로 정하고 Test에 적용)
+
+| 구간 | 기준 | Test 고객 | 그중 실제 연체 | 연체율 |
+|---|---|---|---|---|
+| 승인 | P(연체) < 0.43 (연체자의 95%가 이 구간 밖에 있도록) | 1,473명 (73.7%) | 16명 | 1.1% |
+| 보류 | 0.43 ≤ P < 0.78 → 심사역이 서류 추가 검토 | 293명 (14.6%) | 67명 | 22.9% |
+| 거절 | P(연체) ≥ 0.78 (거절자의 70% 이상이 실제 연체이도록) | 234명 (11.7%) | 157명 | 67.1% |
+
+자동 승인된 1,473명의 연체율은 1.1%로 전체(12%)의 약 10분의 1이다. 애매한 14.6%만 사람이 보면 된다. 저장한 정책은 [models/policy.json](models/policy.json)이다.
+
+![정책 임계값](figures/policy_threshold.png)
+
+**성능과 예측 속도 중 무엇이 먼저인가**
+- 대출 심사는 고객 한 명에 몇 ms~수십 ms면 충분하고, 틀린 판정 1건의 비용(원금 손실)이 훨씬 크다. 그래서 **성능을 먼저** 본다.
+- 성능이 비슷하면 빠르고 설명하기 쉬운 모델을 고른다. 이 과제의 최종 모델(로지스틱 회귀)은 성능도 가장 좋고 가장 단순하다.
+- 아래는 CPU 스레드 1개로 잰 예측 시간이다(전처리 포함, [logs/classification.log](logs/classification.log)). 측정 당시 이 컴퓨터는 다른 작업으로 바빴다(load average 40~70). 그래서 절대값은 부풀어 있을 수 있고, 같은 조건에서의 크기 비교만 참고한다.
+  - 로지스틱 회귀와 결정 트리는 1명과 2,000명의 시간 차이가 몇 ms뿐이다. 계산은 곱셈 6번뿐이고, 시간 대부분이 Pipeline의 열 고르기·표 변환 같은 고정 비용이다.
+  - 300그루를 모두 거치는 Random Forest가 가장 느렸다(1명 약 42 ms). 그래도 대출 심사에는 충분히 빠르다.
+
+| 모델 | 1명 | 2,000명 |
+|---|---|---|
+| Logistic Regression | 3.62 ms | 5.8 ms |
+| Decision Tree | 3.56 ms | 3.7 ms |
+| Random Forest (300그루) | 42.03 ms | 97.9 ms |
+| HistGradientBoosting | 6.16 ms | 15.5 ms |
+
+## 설치 방법
+
+Python 3.10 이상에서 동작한다. 개발과 검증은 Python 3.13.18, scikit-learn 1.9.1에서 했다.
+
+```bash
+uv sync
+```
+
+pip을 쓰면 다음과 같다. `requirements.txt`는 `uv export`로 만들었고, Python 버전별 라이브러리 버전이 적혀 있다.
+
+```bash
+pip install -r requirements.txt
+```
+
+라이브러리는 scikit-learn, pandas, numpy, matplotlib(필수), imbalanced-learn(SMOTE, 명세가 허용한 선택 라이브러리), joblib(모델 저장, scikit-learn 의존성)이다. XGBoost와 딥러닝 프레임워크는 쓰지 않는다.
 
 ## 실행 방법
 
-> 아직 구현 전이다. 환경 준비와 실행 명령은 구현하면서 채운다.
-
-명세가 정한 실행은 데이터 생성 스크립트뿐이다.
+모든 명령은 저장소 맨 위 폴더에서 실행한다. pip으로 설치했다면 가상 환경을 켠 뒤 `uv run`을 빼고 `python ...`으로 실행한다.
 
 ```bash
-pip install scikit-learn pandas numpy matplotlib seaborn
-python data_gen.py   # finance_data.csv 생성
+uv run python run_all.py
 ```
+
+위 명령은 아래 순서를 한 번에 실행한다. 단계별로 실행할 수도 있다.
+
+| 순서 | 명령 | 하는 일 | 결과 |
+|---|---|---|---|
+| 1 | `uv run python data_gen.py` | 명세 코드로 데이터 생성 | `finance_data.csv` (git 제외) |
+| 2 | `uv run python explore_data.py` | 기본 통계, 불균형, Accuracy의 함정 | `logs/explore_data.log`, `figures/data_overview.png` |
+| 3 | `uv run python run_baseline.py` | 규칙 기반 베이스라인 | `logs/baseline.log`, `results/baseline.json` |
+| 4 | `uv run python check_pipeline.py` | 누수·대치·인코딩·SMOTE 점검 | `logs/check_pipeline.log` |
+| 5 | `uv run python run_regression.py` | Ridge/Lasso, 계수 그래프 | `logs/regression.log`, `figures/regression_*.png`, `models/credit_score_ridge.joblib` |
+| 6 | `uv run python run_classification.py` | 분류 모델 7종, GridSearchCV, 혼동 행렬, ROC, 특징 중요도 | `logs/classification.log`, `figures/clf_*.png`, `models/overdue_*.joblib` |
+| 7 | `uv run python run_policy.py` | 임계값과 3구간 정책 (6 다음에 실행) | `logs/policy.log`, `figures/policy_threshold.png`, `models/policy.json` |
+| 8 | `uv run python run_bonus.py` | 파생변수 효과, Learning Curve (6 다음에 실행) | `logs/bonus.log`, `figures/bonus_learning_curve.png` |
+
+GridSearchCV가 시간의 대부분을 쓴다. 다른 작업으로 바쁜 이 컴퓨터에서 전체 8분이 걸렸고, 한가한 컴퓨터에서는 더 빨리 끝난다.
+
+**새 고객 판정** (저장한 모델만 읽고, 학습하지 않는다)
+
+```bash
+uv run python predict.py --age 35 --annual_income 3200 --debt_ratio 0.85 --overdue_count_6m 2
+```
+
+```
+입력: age=35, annual_income=3200, spending_score=50, debt_ratio=0.85, credit_card_count=5, overdue_count_6m=2
+예상 신용 점수: 210.9
+연체 확률 (Logistic Regression (balanced)): 0.9789
+연체 확률 (Random Forest): 0.9314
+정책: 거절  (승인 < 0.43 ≤ 보류 < 0.78 ≤ 거절)
+```
+
+`--help`로 모든 옵션을 볼 수 있다. 주지 않은 값은 평균에 가까운 기본값(나이 40, 연 소득 5,000, 소비 점수 50, 부채 비율 0.5, 카드 5장, 연체 0회)을 쓴다.
+
+**재현 방법 (Seed)**
+- 데이터: `data_gen.py`의 `np.random.seed(42)`. 누가 실행해도 같은 파일(연체 1,201건)이 나온다.
+- 분할: `train_test_split(..., random_state=42, stratify=is_overdue)`. 회귀와 분류가 **같은 행**을 Train/Test로 쓴다.
+- 교차검증: 분류는 `StratifiedKFold(5, shuffle=True, random_state=42)`, 회귀는 `KFold(5, shuffle=True, random_state=42)`. 모든 스크립트가 `src/data.py`의 `cv_splitter()`로 같은 fold를 쓴다.
+- 모델, SMOTE, 순열 중요도: `random_state=42`. 설정은 [src/config.py](src/config.py)에 모았다.
+- 같은 명령을 다시 실행하면 로그의 숫자가 그대로 나온다. 실행 시간(초, ms)만 컴퓨터 상태에 따라 다르다.
+
+## 프로젝트 구조와 흐름
+
+```
+codyssey_A5-1/
+├── data_gen.py               # 명세 제공 데이터 생성 코드 (한 글자도 바꾸지 않음)
+├── finance_data.csv          # 생성 데이터 (*.csv라 git 제외)
+├── src/                      # 공통 모듈
+│   ├── config.py             #   경로, SEED=42, 변수 이름
+│   ├── data.py               #   load_data, split_data(8:2 층화), cv_splitter(5-fold)
+│   ├── preprocess.py         #   build_preprocessor(ColumnTransformer), make_pipeline(전처리 + [SMOTE] + 모델)
+│   ├── features.py           #   보너스 1: FinanceFeatureEngineer(BaseEstimator)
+│   ├── baseline.py           #   if-else 규칙 6개
+│   ├── metrics.py            #   분류·회귀 지표
+│   └── utils.py              #   로그, 그림 설정(AppleGothic, 로그 축 눈금), 마크다운 표
+├── explore_data.py           # 0. 데이터 탐색
+├── run_baseline.py           # 1. 규칙 기반 베이스라인
+├── check_pipeline.py         # 2. 누수·전처리 점검
+├── run_regression.py         # 3. 회귀 (Ridge, Lasso)
+├── run_classification.py     # 4. 분류 (불균형, 앙상블, GridSearchCV)
+├── run_policy.py             # 5. 임계값과 정책
+├── run_bonus.py              # 보너스 1, 3
+├── run_all.py                # 위 단계를 순서대로 실행
+├── predict.py                # 저장한 모델로 새 고객 판정
+├── models/                   # 저장한 모델(joblib), 메타데이터, 정책
+├── results/                  # 스크립트가 남긴 숫자(JSON)
+├── logs/                     # 실행 로그
+├── figures/                  # 그림
+├── docs/A5-1.pdf             # 과제 명세
+├── STUDY.md                  # 공부 가이드
+├── pyproject.toml, uv.lock, requirements.txt
+└── README.md
+```
+
+**전처리 → 학습 → 평가 흐름**
+
+```
+finance_data.csv
+   │  src/data.py: load_data()  (파일은 읽기만)
+   ▼
+split_data()  ── 8:2 층화 분할, random_state=42 ──┐
+   │ X_train(8,000), y_train                     │ X_test(2,000), y_test  ← 마지막 평가에만
+   ▼                                             │
+make_pipeline(model)  (src/preprocess.py)        │
+ ┌──────────────────────────────────────────┐    │
+ │ [선택] FinanceFeatureEngineer             │    │
+ │ ColumnTransformer                         │    │
+ │   수치형: SimpleImputer → StandardScaler  │    │
+ │   범주형: SimpleImputer → OneHotEncoder   │    │
+ │ [선택] SMOTE (fit 때만)                   │    │
+ │ 모델: Ridge / Lasso / LR / RF / HGB ...   │    │
+ └──────────────────────────────────────────┘    │
+   │ GridSearchCV(cv=5).fit(X_train, y_train)    │
+   │   → fold마다 Pipeline 전체를 새로 fit       │
+   ▼                                             ▼
+best_estimator_ ───────── predict / predict_proba(X_test) ──→ 지표, 그림, 로그
+```
+
+**데이터 누수 방지: fit을 하는 곳** — 전처리 객체(Imputer, Scaler, Encoder, SMOTE)를 따로 fit하는 코드는 없다. 모두 Pipeline 안에 있고, Pipeline의 fit은 아래에서만 부른다.
+- [run_regression.py](run_regression.py): `make_pipeline(model).fit(X_train, y_train)`, `GridSearchCV(...).fit(X_train, y_train)`
+- [run_classification.py](run_classification.py): `models[name].fit(X_train, y_train)`, `GridSearchCV(...).fit(X_train, y_train)`, `cross_val_score(..., X_train, y_train)`
+- [run_policy.py](run_policy.py): 임계값을 `cross_val_predict(..., X_train, y_train)`의 OOF 확률로 정한다.
+- X_test에는 `predict`, `predict_proba`, `permutation_importance`(이미 학습한 모델의 평가)만 쓴다.
+- [check_pipeline.py](check_pipeline.py)가 숫자로 확인한다. Scaler가 배운 평균은 Train 평균과 같고(예: 나이 44.7638), 전체 평균(44.6204)과는 다르다. Imputer 값은 Train 중앙값과 같다.
+
+**회귀와 분류의 공통/개별 설계**
+- 공통: 같은 `split_data()`(같은 Train/Test 행), 같은 `build_preprocessor()`, 같은 입력 6개.
+- 개별: 파이프라인 맨 끝의 모델(`Ridge`/`Lasso` vs `LogisticRegression`/`RandomForestClassifier`), CV 분할기(`KFold` vs `StratifiedKFold`), 지표(RMSE·MAE·R² vs F1·AUC), 출력 후처리(점수 0~1000 자르기 vs 확률과 임계값).
+- 두 문제는 이어져 있다. 회귀 모델이 예측한 점수가 Train 하위 15% 점수보다 낮으면 연체라고 보는 것만으로도 Test AUC 0.9501, F1 0.6733이 나왔다([logs/classification.log](logs/classification.log)의 "참고" 행). `is_overdue`가 `credit_score`로 만들어졌기 때문이다.
+
+## 저장한 모델 재사용 (A5-2 연결)
+
+후속 과제 A5-2("AI가 왜 그런 결정을 했는지 설명하기")는 "Mission 23(A5-1)에서 학습한 분류 모델(Random Forest 등)"을 SHAP으로 설명하고, Scikit-learn 내장 모델만 허용한다. 그래서 XGBoost 대신 Scikit-learn의 Random Forest를 튜닝해 저장했다.
+
+| 파일 | 내용 |
+|---|---|
+| [models/overdue_rf.joblib](models/overdue_rf.joblib) | `Pipeline(prep → RandomForestClassifier)`. A5-2의 SHAP `TreeExplainer` 입력용 |
+| [models/overdue_final.joblib](models/overdue_final.joblib) | 최종 모델 `Pipeline(prep → LogisticRegression(balanced, C=0.01))` |
+| [models/credit_score_ridge.joblib](models/credit_score_ridge.joblib) | 신용 점수 회귀 `Pipeline(prep → Ridge(alpha=1))` |
+| [models/policy.json](models/policy.json) | 승인/보류/거절 임계값 |
+| [models/metadata.json](models/metadata.json) | 입력 변수, 분할 설정, Test 행 번호, scikit-learn 버전, 모델별 AUC |
+
+```python
+import joblib, pandas as pd
+rf = joblib.load("models/overdue_rf.joblib")
+X = pd.read_csv("finance_data.csv")[["age", "annual_income", "spending_score",
+                                    "debt_ratio", "credit_card_count", "overdue_count_6m"]]
+proba = rf.predict_proba(X)[:, 1]                 # 연체 확률
+X_t = rf.named_steps["prep"].transform(X)         # 표준화된 입력 (SHAP에 넣을 값)
+forest = rf.named_steps["model"]                  # shap.TreeExplainer(forest)
+```
+
+- joblib 파일은 **같은 scikit-learn 버전**에서 읽어야 안전하다. 저장 버전은 `metadata.json`의 `sklearn_version`에 있다. 버전이 다르면 `uv run python run_all.py`로 다시 학습하면 된다. seed가 같아 같은 모델이 나온다.
+- A5-2에서 같은 Train/Test 행이 필요하면 `src/data.py`를 그대로 복사하거나 `metadata.json`의 `test_index`를 쓴다.
+- RF는 `class_weight='balanced'`로 학습해 확률이 위쪽으로 치우쳐 있다. A5-2 명세의 "연체 확률 0.5 이상 = 거절 케이스" 기준을 쓸 때 참고한다.
+
+## 평가 항목별 위치
+
+평가표: `assignments/md/A5-1_평가문항.md`
+
+| 평가 질문 | 답이 있는 곳 |
+|---|---|
+| `data_gen.py`로 10,000건이 생성되는가 | [data_gen.py](data_gen.py), [logs/explore_data.log](logs/explore_data.log) |
+| 규칙 5개 이상 + 비교표(Accuracy, F1, AUC) | [src/baseline.py](src/baseline.py), [성능 비교 리포트](#성능-비교-리포트-베이스라인-vs-머신러닝) |
+| Pipeline/ColumnTransformer로 모듈화, 에러 없이 동작 | [src/preprocess.py](src/preprocess.py), [logs/check_pipeline.log](logs/check_pipeline.log) (NaN 주입·처음 보는 범주에도 에러 없음) |
+| 불균형 처리 + Confusion Matrix + ROC-AUC | [연체 위험 예측 (분류)](#연체-위험-예측-분류), [figures/clf_confusion_matrix.png](figures/clf_confusion_matrix.png), [figures/clf_roc_curve.png](figures/clf_roc_curve.png) |
+| Alpha별 계수 그래프 + 회귀 지표 2개 이상 | [신용 점수 예측 (회귀)](#신용-점수-예측-회귀), [figures/regression_coef_path.png](figures/regression_coef_path.png) |
+| 앙상블 + GridSearchCV + 단일 모델 대비 향상 | [앙상블과 특징 중요도](#앙상블과-특징-중요도) |
+| README, requirements.txt | 이 문서, [requirements.txt](requirements.txt) |
+| 전처리→학습→평가 구조 설명 | [프로젝트 구조와 흐름](#프로젝트-구조와-흐름) |
+| 누수 방지를 위한 fit 위치 | [프로젝트 구조와 흐름](#프로젝트-구조와-흐름)의 "fit을 하는 곳", [check_pipeline.py](check_pipeline.py) |
+| 회귀·분류 공통 전처리와 개별 모델링 | [프로젝트 구조와 흐름](#프로젝트-구조와-흐름)의 "공통/개별 설계" |
+| Accuracy 대신 F1·AUC를 쓰는 이유 (수치) | [성능 비교 리포트](#성능-비교-리포트-베이스라인-vs-머신러닝)의 "읽는 법", [STUDY.md 2단계](STUDY.md#2단계-데이터-살펴보기와-불균형) |
+| L1/L2 차이를 그래프로 설명 | [신용 점수 예측 (회귀)](#신용-점수-예측-회귀), [STUDY.md 6단계](STUDY.md#6단계-회귀-지표와-규제-ridge-lasso) |
+| 앙상블이 편향·분산을 줄이는 원리와 확인 | [앙상블과 특징 중요도](#앙상블과-특징-중요도), [STUDY.md 9단계](STUDY.md#9단계-앙상블과-gridsearchcv) |
+| SMOTE/class_weight 선택 이유, Test에 안 쓰는 이유 | [연체 위험 예측 (분류)](#연체-위험-예측-분류), [STUDY.md 8단계](STUDY.md#8단계-불균형-처리-class_weight-smote) |
+| 성능 vs 예측 속도 | [임계값과 승인/보류/거절 정책](#임계값과-승인보류거절-정책)의 끝부분 |
+| 오탐 vs 미탐, 임계값 조정 | [임계값과 승인/보류/거절 정책](#임계값과-승인보류거절-정책) |
 
 ## 할 일
 
-명세의 기능 요구 사항이다. 끝낸 항목은 `[x]`로 바꾼다.
+명세의 기능 요구 사항이다.
 
 ### 1. 데이터 생성 및 Git 환경 구성
 
-명세가 준 코드로 모두가 같은 데이터를 만들고, 데이터 파일은 저장소에 올리지 않는다.
-
-- [ ] 제공된 [데이터 생성 코드]를 `data_gen.py`로 작성하고 실행하여 `finance_data.csv`를 생성한다.
-- [ ] 생성된 데이터(의도적인 노이즈와 불균형 포함)를 임의로 수정하지 않는다.
-- [ ] `git init` 후 `.gitignore`를 설정하여 데이터 파일(`*.csv`)이 저장소에 업로드되지 않도록 한다.
+- [x] 제공된 데이터 생성 코드를 `data_gen.py`로 작성하고 실행해 `finance_data.csv`를 만든다. → 10,000건, 연체 12.01%
+- [x] 생성된 데이터를 임의로 수정하지 않는다. → 코드는 CSV를 읽기만 한다. 결측치 점검용 NaN도 메모리 복사본에만 넣었다
+- [x] `.gitignore`로 `*.csv`를 제외한다.
 
 ### 2. 규칙 기반 베이스라인 구현
 
-머신러닝과 비교할 기준으로, 사람이 생각한 조건문만으로 연체 여부를 예측한다.
+- [x] if-else 규칙 6개로 예측한다. → [src/baseline.py](src/baseline.py)의 `rule_based_predict`
+- [x] Accuracy, Precision, Recall, F1-Score를 측정한다. → Test 0.8155, 0.3752, 0.8083, 0.5125
+- [x] 베이스라인 vs ML 비교표를 README에 넣는다. → [성능 비교 리포트](#성능-비교-리포트-베이스라인-vs-머신러닝)
 
-- [ ] if-else 조건문을 활용한 규칙 기반 예측 모델을 최소 5개 이상의 규칙으로 정의한다.
-- [ ] 베이스라인 모델의 Accuracy, Precision, Recall, F1-Score를 측정한다.
-- [ ] 베이스라인 vs ML 모델의 성능 비교표를 README.md에 포함한다.
+### 3. 데이터 파이프라인
 
-### 3. 데이터 파이프라인 (Data Pipeline)
-
-전처리 단계를 하나로 묶어 두면 Train과 Test에 똑같이 적용할 수 있다. fit(평균, 범위 같은 기준값을 데이터에서 배우는 것)을 Test Set까지 보고 하면 시험 문제를 미리 본 셈이 되어 성능이 부풀려진다. 이것을 데이터 누수라고 한다.
-
-- [ ] Scikit-learn의 `Pipeline` 또는 `ColumnTransformer`로 전처리 과정을 모듈화한다.
-- [ ] 수치형 변수는 대치(Imputation, 빈 값 채우기) 후 스케일링을 적용한다.
-- [ ] 범주형 변수는 인코딩을 적용한다.
-- [ ] 스케일러와 인코더의 fit은 반드시 Train Set에서만 수행한다.
-- [ ] Train/Test 분할 비율 8:2 (stratified random split 권장)
-- [ ] `random_state=42` 고정 (필수)
-- [ ] Cross-Validation: 5-fold (권장)
-- [ ] 전처리/SMOTE/스케일링은 반드시 Train Set에서만 fit한다.
+- [x] `Pipeline`과 `ColumnTransformer`로 전처리를 모듈화한다. → [src/preprocess.py](src/preprocess.py)
+- [x] 수치형은 대치 후 스케일링, 범주형은 인코딩한다. → 범주형은 보너스 Transformer의 `age_group`으로 실제 동작을 확인했다
+- [x] 스케일러와 인코더는 Train Set에서만 fit한다. → [check_pipeline.py](check_pipeline.py)
+- [x] Train/Test 8:2, stratified, `random_state=42`
+- [x] 5-fold Cross-Validation
+- [x] SMOTE도 Train에서만 적용한다 (imblearn Pipeline).
 
 ### 4. 모델링 및 성능 최적화
 
-Ridge(L2 규제)와 Lasso(L1 규제)는 가중치가 커지지 않게 벌점을 주는 회귀 모델이다. Alpha는 그 벌점의 세기이며, Lasso는 Alpha가 커지면 일부 가중치를 0으로 만들어 변수를 빼 버린다.
-
-**회귀 모델**
-
-- [ ] Ridge와 Lasso를 모두 적용한다.
-- [ ] Alpha 값 변화(0.01, 0.1, 1, 10, 100)에 따른 계수 변화 그래프를 그린다.
-- [ ] RMSE, MAE, R² 중 2개 이상을 측정하고 비교표로 정리한다.
-
-**분류 모델**
-
-- [ ] `class_weight='balanced'` 또는 SMOTE를 적용하여 불균형을 처리한다.
-- [ ] 연체 확률(0~1)을 출력한다.
-- [ ] Confusion Matrix를 시각화한다.
-- [ ] ROC-AUC 곡선을 시각화하고 AUC 값을 명시한다.
-
-**앙상블**
-
-- [ ] Random Forest 또는 XGBoost를 적용한다.
-- [ ] GridSearchCV로 하이퍼파라미터를 최적화한다. (탐색 가이드: 파라미터당 후보 값 5개 이하 권장, 총 탐색 조합 100개 이하 권장)
-- [ ] (권장) 앙상블 모델의 특징 중요도(Feature Importance) 시각화와 해석 3줄 요약을 README.md에 포함한다.
+- [x] Ridge와 Lasso, Alpha 0.01~100 계수 변화 그래프 → [figures/regression_coef_path.png](figures/regression_coef_path.png)
+- [x] RMSE, MAE, R² 비교표
+- [x] `class_weight='balanced'`와 SMOTE로 불균형 처리
+- [x] 연체 확률(0~1) 출력
+- [x] Confusion Matrix 시각화
+- [x] ROC-AUC 곡선과 AUC 값
+- [x] Random Forest(+ HistGradientBoosting)를 GridSearchCV로 최적화 (조합 60개, 24개)
+- [x] (권장) 특징 중요도 시각화와 해석 3줄 요약
 
 ### 5. 프로젝트 문서 및 관리
 
-- [ ] README.md에 프로젝트 개요, 실행 방법, 성능 비교 리포트를 작성한다.
-- [ ] `requirements.txt`에 라이브러리 및 버전을 명시한다.
-- [ ] 기능 단위(전처리, 모델링, 문서화)로 커밋 로그를 남긴다.
+- [x] README에 프로젝트 개요, 실행 방법, 성능 비교 리포트
+- [x] `requirements.txt`
+- [x] 기능 단위(전처리, 모델링, 문서화)로 커밋 (git log 참고)
 
 ## 보너스 과제
 
 ### 보너스 1. Custom Transformer 구현
 
-- [ ] Scikit-learn의 `BaseEstimator`를 상속받아 나만의 전처리 클래스(예: 파생변수 생성기)를 구현한다.
+- [x] `BaseEstimator`, `TransformerMixin`을 상속한 `FinanceFeatureEngineer` → [src/features.py](src/features.py)
 
-배움 포인트: Scikit-learn의 설계 철학과 확장 방식을 이해한다.
+부채 금액(소득 × 부채 비율), 가처분 소득(소득 × (1 − 부채 비율)), 연체 경험 여부, 나이대(범주형 문자열)를 만든다. `get_params`, `set_params`, `clone`, `get_feature_names_out`이 동작하고, GridSearchCV 안에서도 쓸 수 있다([logs/check_pipeline.log](logs/check_pipeline.log) 6번).
 
-### 보너스 2. 모듈화 (Modularization)
+**성능 향상은 없었다** (Train 5-fold CV, [logs/bonus.log](logs/bonus.log))
 
-- [ ] Jupyter Notebook의 코드를 `.py` 스크립트 파일로 분리하여 실행 가능하도록 구조화한다.
+| 모델 | 원본 6개 | + 파생변수 | 차이 |
+|---|---|---|---|
+| Logistic Regression (balanced), AUC | 0.9539 | 0.9535 | −0.0004 |
+| Random Forest (튜닝), AUC | 0.9480 | 0.9478 | −0.0002 |
+| Ridge, RMSE (낮을수록 좋음) | 29.584 | 29.600 | +0.016 |
 
-배움 포인트: 재사용 가능한 코드 구조 설계를 경험한다.
+정답이 원본 변수의 **선형 합**으로 만들어져서, 곱셈으로 만든 파생변수(부채 금액)나 나이대는 새 정보를 주지 않는다. 그래서 최종 모델에는 넣지 않았다. 파생변수 생성기는 "범주형 인코딩 단계가 실제로 동작하는지"를 보이는 데 썼다.
+
+### 보너스 2. 모듈화
+
+- [x] 노트북 없이 처음부터 `.py`로 나눴다. 공통 기능은 `src/`, 단계별 실행은 `run_*.py`, 전체 실행은 `run_all.py`, 저장한 모델 사용은 `predict.py`에 있다.
 
 ### 보너스 3. Learning Curve 분석
 
-- [ ] 데이터 크기에 따른 Train/Validation 성능 변화를 시각화한다.
+- [x] Train 크기를 128 → 6,400건으로 늘리며 학습/검증 점수를 그렸다. → [run_bonus.py](run_bonus.py)
 
-배움 포인트: 편향-분산 트레이드오프를 시각적으로 체감한다.
+![Learning Curve](figures/bonus_learning_curve.png)
 
-## 결과 예시 (명세 참고)
-
-명세는 "정답이 아니라 참고 예시이며, 레포지토리 구조는 달라도 된다"고 밝힌다. 예시는 다음을 보여 준다.
-
-- **규칙 기반 베이스라인**: 연체 횟수, 부채비율, 소득, 카드 수로 연체를 판정하는 `rule_based_predict` 함수. 예시에는 규칙이 4개뿐이므로, 그대로 쓰면 "최소 5개 이상" 기준에 못 미친다.
-- **성능 비교표**와 **회귀 성능 비교표** (아래)
-- **README 요약 문장 예시**: ML 모델이 베이스라인 대비 F1-Score와 AUC가 얼마나 향상됐는지, Lasso의 Alpha를 키웠을 때 어떤 변수의 가중치가 0이 되었는지를 한두 줄로 적는다.
-
-성능 비교표 형식 예시:
-
-| 모델 | Accuracy | F1-Score | AUC | Recall |
-|---|---|---|---|---|
-| 규칙 기반 베이스라인 | 0.78 | 0.45 | 0.65 | 0.52 |
-| Logistic Regression | 0.82 | 0.58 | 0.79 | 0.63 |
-| Random Forest (튜닝) | 0.87 | 0.72 | 0.89 | 0.75 |
-
-회귀 성능 비교표 형식 예시:
-
-| 모델 | RMSE | MAE | R² |
+| 모델 | 128건: 학습 / 검증 | 6,400건: 학습 / 검증 | 해석 |
 |---|---|---|---|
-| Ridge (Alpha=1) | 35.2 | 27.1 | 0.91 |
-| Lasso (Alpha=1) | 36.8 | 28.5 | 0.90 |
+| Logistic Regression (AUC) | 0.9586 / 0.9251 | 0.9545 / 0.9539 | 640건부터 두 곡선이 붙는다. 분산이 작다. 검증 AUC는 2,560건부터 0.953~0.954에 머문다 |
+| Random Forest (AUC) | 0.9819 / 0.8707 | 0.9786 / 0.9483 | 6,400건에서도 0.03 벌어져 있다. 분산이 크고, 데이터가 더 있으면 조금 더 오를 수 있다 |
+| Ridge (RMSE) | 26.78 / 30.32 | 29.54 / 29.58 | 1,280건부터 두 곡선이 노이즈 표준편차 30 근처에서 만난다 |
 
-데이터 생성 코드 전문은 명세 PDF를 참고한다.
+LR과 Ridge가 멈춘 높이는 모델이 단순해서 생긴 편향이 아니다. 데이터에 든 노이즈와 무작위 라벨(연체 대상의 20%를 무작위로 정상 처리) 때문에 생긴 **줄일 수 없는 오차**다. 데이터를 늘려도, 더 복잡한 모델을 써도 넘기 어렵다.
 
-## 결과 요약
+## 데이터셋
 
-구현 후 채운다.
-
-| 항목 | 명세 기준 | 결과 | 통과 |
+| 데이터 | 출처 | 라이선스 | 받는 방법 |
 |---|---|---|---|
-| 생성 데이터 건수 | 10,000건 | | ⬜ |
-| 연체(1) 비율 | 약 10~15% (불균형) | | ⬜ |
-| 베이스라인 규칙 수 | 최소 5개 이상 | | ⬜ |
-| 베이스라인 지표 | Accuracy, Precision, Recall, F1-Score 측정 | | ⬜ |
-| Train/Test 분할 | 8:2, `random_state=42` | | ⬜ |
-| Cross-Validation | 5-fold (권장) | | ⬜ |
-| Ridge/Lasso Alpha 탐색 | 0.01, 0.1, 1, 10, 100 | | ⬜ |
-| 회귀 지표 | RMSE, MAE, R² 중 2개 이상 | | ⬜ |
-| 신용 점수 예측 범위 | 0~1000 | | ⬜ |
-| 분류 AUC | ROC-AUC 곡선과 AUC 값 명시 | | ⬜ |
-| GridSearchCV 탐색 규모 | 파라미터당 후보 5개 이하, 총 조합 100개 이하 (권장) | | ⬜ |
-| 성능 비교표 | 규칙 기반 vs ML (Accuracy, F1-Score, AUC) | | ⬜ |
+| `finance_data.csv` (10,000건, 특성 6 + 타겟 2) | 과제 명세 "[참고: 데이터 생성 코드]"로 생성한 가상 데이터 | 과제 제공 코드로 만든 합성 데이터. 실제 개인 정보는 없다 | `uv run python data_gen.py` |
+
+명세 제약("외부 데이터는 사용하지 않는다")에 따라 다른 데이터는 쓰지 않았다. `*.csv`는 `.gitignore`로 저장소에서 제외했다. 명세 코드는 실행한 폴더에 바로 저장하므로, 데이터 파일은 `data/`가 아니라 저장소 맨 위에 생긴다.
+
+**데이터 특징** ([logs/explore_data.log](logs/explore_data.log), [figures/data_overview.png](figures/data_overview.png))
+
+| 항목 | 값 |
+|---|---|
+| 결측치, 범주형 변수 | 없음 (6개 특성 모두 수치형) |
+| `credit_score` 범위 | 78 ~ 676 (평균 375). 0~1000으로 자르지만 700을 넘지 않는다 |
+| 연체 판정 기준 | `credit_score` < 292(하위 15%, 1,494명), 그중 80.39%가 연체. 292점 이상인 연체자는 0명 |
+| `annual_income` = 1,500 | 408건 (생성 코드가 1,500 미만을 1,500으로 바꾼 행) |
+| 특성끼리의 상관 | 절댓값 최대 0.031 (서로 독립으로 생성) |
+| 타겟과의 상관 (`credit_score`) | 연 소득 0.728, 연체 횟수 −0.447, 부채 비율 −0.370, 나머지 0.02 이하 |
+
+![데이터 개요](figures/data_overview.png)
+
+**연습용 공개 신용 데이터** (과제에는 쓰지 않음, 2026-11-23 조사)
+- [Statlog German Credit](https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data) (UCI, CC BY 4.0, 1,000건)
+- [Default of Credit Card Clients](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients) (UCI, CC BY 4.0, 30,000건)
+- Kaggle의 Give Me Some Credit, Home Credit Default Risk는 대회 규칙상 재배포나 목적 외 사용이 막혀 있다.
 
 ## 명세에서 확인할 점
 
-- **범주형 변수와 결측치가 없다**: 3. 데이터 파이프라인은 "수치형 변수는 대치(Imputation) 후 스케일링을, 범주형 변수는 인코딩"을 요구하지만, 제공된 데이터 생성 코드가 만드는 6개 특성은 모두 수치형이고 빈 값을 만드는 코드도 없다. 인코딩·대치 단계를 어떤 데이터에 적용해야 하는지 확인이 필요하다.
-- **분류 입력에 `credit_score`를 넣어도 되는가**: 분류 모델의 입력은 "동일한 고객 데이터"인데, `is_overdue`는 `credit_score` 하위 15% 기준으로 만들어진다. `credit_score`를 분류 특성으로 넣으면 정답을 거의 알려 주는 셈(데이터 누수)이 되므로, 포함 여부를 정해야 한다.
-- **비교표 지표가 서로 다르다**: 최종 결과물의 비교표는 "(Accuracy, F1-Score, AUC)", 베이스라인 측정 요구는 "Accuracy, Precision, Recall, F1-Score", 결과 예시 표는 Accuracy, F1-Score, AUC, Recall이다. 또 if-else 베이스라인은 0/1만 내므로 AUC를 어떻게 계산할지 적혀 있지 않다.
-- **승인/거절/보류 정책**: 미션 소개는 "대출 승인/거절/보류 정책을 결정"하고 "임계값 설정이 비즈니스 의사결정과 직결"된다고 하지만, 기능 요구 사항에는 임계값을 정하거나 세 가지 정책으로 나누는 항목이 없다.
-- **Python 버전 표현이 다르다**: 6. 개발 환경은 "Python 3.10 이상", 7. 제약 사항은 "Python 3.10+ 권장"이다.
+명세가 모호한 곳과 이 저장소의 선택이다.
+
+| 모호한 점 | 이 저장소의 선택 |
+|---|---|
+| **범주형 변수와 결측치가 없다**: 명세는 "수치형은 대치 후 스케일링, 범주형은 인코딩"을 요구하지만, 생성 데이터는 6개 모두 수치형이고 빈 값이 없다 | 대치·인코딩 단계를 모두 Pipeline에 넣고, 열을 자료형으로 골라 적용했다. 범주형은 보너스 Transformer의 `age_group`으로, 대치는 Test 복사본에 NaN을 넣어 실제로 동작함을 확인했다([check_pipeline.log](logs/check_pipeline.log)). 원본 CSV는 바꾸지 않았다 |
+| **분류 입력에 `credit_score`를 넣을지**: 분류 입력은 "동일한 고객 데이터"인데, `is_overdue`는 `credit_score` 하위 15%로 만들어진다 | 넣지 않았다. 넣으면 정답 생성 규칙 그대로라 정답 누수다. 회귀 입력이 "6개 변수"라고 명세에 적혀 있어 분류도 같은 6개로 맞췄다 |
+| **비교표 지표가 서로 다르다**: 결과물은 Accuracy·F1·AUC, 베이스라인 측정은 Accuracy·Precision·Recall·F1, 예시 표는 Recall 포함 | 모든 표에 Accuracy, Precision, Recall, F1, AUC 다섯 개를 모두 적었다 |
+| **0/1만 내는 규칙의 AUC** | 0/1 예측의 AUC(0.8124, ROC 점 하나)와 "걸린 규칙 수(0~6)"를 점수로 쓴 AUC(0.8419)를 둘 다 계산했다. 비교표에는 ML과 같은 방식(점수로 순서 매기기)인 0.8419를 썼다 |
+| **앙상블과 비교할 "단일 모델"** | 평가표의 "단일 모델 대비 향상"을 같은 계열인 단일 결정 트리 대비로 보였다. 로지스틱 회귀 대비로는 향상되지 않았고, 그 이유(선형 데이터)를 적었다 |
+| **XGBoost / HistGradientBoosting**: 명세는 "RF 또는 XGBoost", 평가표는 "RF 또는 HistGradientBoosting" | Random Forest를 주 앙상블로 쓰고 HistGradientBoosting도 비교했다. XGBoost는 쓰지 않았다(후속 A5-2가 Scikit-learn 내장 모델만 허용) |
+| **승인/거절/보류 정책**: 미션 소개에만 있고 기능 요구 사항에는 없다 | 평가표 항목 4(임계값 조정)에 답하려고 비용 기준 임계값과 3구간 정책을 추가했다. 비용 5:1은 설명을 위한 가정이다 |
+| **결과 예시의 규칙 4개**: 예시는 4개라 "최소 5개" 기준에 못 미친다 | 규칙 6개를 따로 만들고, 예시의 4개 규칙은 참고로만 측정했다 |
+| **결과 예시의 "Lasso Alpha 10에서 카드 수가 0"** | 이 데이터에서는 Alpha 1에서 이미 카드 수, 나이, 소비 점수가 0이 되었다(표준화 후 기준). 스케일링을 하는지에 따라 0이 되는 Alpha가 달라진다 |
+| **데이터 생성 코드의 주석과 동작이 다르다**: "소득이 음수인 경우 0으로 처리"라는 주석과 달리 1,500 미만을 1,500으로 바꾼다. "부채 비율이 높으면 연체 확률 증가"라는 주석과 달리 `is_overdue`는 `credit_score`와 난수로만 정해진다 | 명세 지시대로 코드를 바꾸지 않고, 결과를 해석할 때만 반영했다 |
+| **Python 버전 표현**: "Python 3.10 이상"과 "3.10+ 권장" | `requires-python = ">=3.10"`. 검증은 3.13.18에서 했다 |
 
 ## 참고 자료
 
-- 과제 명세: [docs/A5-1.pdf](docs/A5-1.pdf) (데이터 생성 코드 전문 포함)
+- 과제 명세: [docs/A5-1.pdf](docs/A5-1.pdf)
+- [scikit-learn User Guide: Pipelines and composite estimators](https://scikit-learn.org/stable/modules/compose.html)
+- [scikit-learn: Common pitfalls — Data leakage](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage)
+- [scikit-learn: Linear models (Ridge, Lasso)](https://scikit-learn.org/stable/modules/linear_model.html)
+- [scikit-learn: Ensembles (Random Forest, HistGradientBoosting)](https://scikit-learn.org/stable/modules/ensemble.html)
+- [scikit-learn: Permutation feature importance](https://scikit-learn.org/stable/modules/permutation_importance.html)
+- [imbalanced-learn: SMOTE](https://imbalanced-learn.org/stable/over_sampling.html)
+- N. V. Chawla 외, [SMOTE: Synthetic Minority Over-sampling Technique](https://www.jair.org/index.php/jair/article/view/10302), JAIR 2002
+- L. Breiman, [Random Forests](https://link.springer.com/article/10.1023/A:1010933404324), Machine Learning 2001
+- R. Tibshirani, [Regression Shrinkage and Selection via the Lasso](https://www.jstor.org/stable/2346178), JRSS-B 1996

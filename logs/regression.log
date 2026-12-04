@@ -1,0 +1,81 @@
+=== Alpha별 Test 성능 (2,000건, 예측값 0~1000으로 자름) ===
+| 모델 | Alpha | RMSE | MAE | R2 | 0인 계수 |
+|---|---|---|---|---|---|
+| LinearRegression (규제 없음) | - | 30.126 | 23.933 | 0.861 | 0 |
+| Ridge | 0.010 | 30.126 | 23.933 | 0.861 | 0 |
+| Ridge | 0.100 | 30.126 | 23.933 | 0.861 | 0 |
+| Ridge | 1 | 30.126 | 23.933 | 0.861 | 0 |
+| Ridge | 10 | 30.129 | 23.934 | 0.861 | 0 |
+| Ridge | 100 | 30.167 | 23.951 | 0.861 | 0 |
+| Lasso | 0.010 | 30.126 | 23.932 | 0.861 | 0 |
+| Lasso | 0.100 | 30.128 | 23.930 | 0.861 | 0 |
+| Lasso | 1 | 30.220 | 23.977 | 0.860 | 3 |
+| Lasso | 10 | 35.237 | 28.214 | 0.810 | 3 |
+| Lasso | 100 | 80.874 | 64.730 | -0.000 | 6 |
+
+=== Alpha별 계수 (표준화한 변수 1 표준편차당 점수 변화) ===
+| Ridge | 규제 없음 | alpha=0.01 | alpha=0.1 | alpha=1 | alpha=10 | alpha=100 |
+|---|---|---|---|---|---|---|
+| age | -0.23 | -0.23 | -0.23 | -0.23 | -0.23 | -0.24 |
+| annual_income | 58.01 | 58.01 | 58.01 | 58.01 | 57.94 | 57.30 |
+| spending_score | -0.17 | -0.17 | -0.17 | -0.17 | -0.17 | -0.16 |
+| debt_ratio | -28.78 | -28.78 | -28.78 | -28.78 | -28.75 | -28.43 |
+| credit_card_count | 0.17 | 0.17 | 0.17 | 0.17 | 0.17 | 0.18 |
+| overdue_count_6m | -35.87 | -35.87 | -35.87 | -35.87 | -35.83 | -35.42 |
+
+| Lasso | 규제 없음 | alpha=0.01 | alpha=0.1 | alpha=1 | alpha=10 | alpha=100 |
+|---|---|---|---|---|---|---|
+| age | -0.23 | -0.22 | -0.13 | -0.00 | -0.00 | 0.00 |
+| annual_income | 58.01 | 58.00 | 57.92 | 57.02 | 48.04 | 0.00 |
+| spending_score | -0.17 | -0.16 | -0.07 | -0.00 | 0.00 | 0.00 |
+| debt_ratio | -28.78 | -28.77 | -28.68 | -27.78 | -18.81 | 0.00 |
+| credit_card_count | 0.17 | 0.16 | 0.07 | 0.00 | 0.00 | 0.00 |
+| overdue_count_6m | -35.87 | -35.86 | -35.77 | -34.87 | -25.79 | 0.00 |
+
+=== 원래 단위 계수 (LinearRegression) vs 생성 공식 ===
+age                학습    -0.0160   생성 공식        0
+annual_income      학습     0.0299   생성 공식     0.03
+spending_score     학습    -0.0059   생성 공식        0
+debt_ratio         학습  -100.0428   생성 공식     -100
+credit_card_count  학습     0.0663   생성 공식        0
+overdue_count_6m   학습   -50.0353   생성 공식      -50
+절편(원래 단위): 300.91   생성 공식 300
+
+=== 5-fold CV로 Alpha 선택 (Train 8,000건 안에서만) ===
+Ridge alpha=0.01   CV RMSE 29.584 ± 0.509
+Ridge alpha=0.1    CV RMSE 29.584 ± 0.509
+Ridge alpha=1      CV RMSE 29.584 ± 0.509
+Ridge alpha=10     CV RMSE 29.584 ± 0.511
+Ridge alpha=100    CV RMSE 29.605 ± 0.530
+→ Ridge 최적 alpha=1, Test RMSE 30.126, MAE 23.933, R² 0.8612
+Lasso alpha=0.01   CV RMSE 29.583 ± 0.509
+Lasso alpha=0.1    CV RMSE 29.577 ± 0.515
+Lasso alpha=1      CV RMSE 29.609 ± 0.564
+Lasso alpha=10     CV RMSE 34.261 ± 0.924
+Lasso alpha=100    CV RMSE 79.693 ± 0.976
+→ Lasso 최적 alpha=0.1, Test RMSE 30.128, MAE 23.930, R² 0.8612
+
+Ridge 예측값 범위(자르기 전): 109.2 ~ 620.1, 0 미만 0건, 1000 초과 0건
+잔차 표준편차: 30.11 (생성 코드의 노이즈 표준편차 30)
+
+=== 예측 예시 (Test 앞 5명) ===
+      age  annual_income  spending_score  debt_ratio  credit_card_count  overdue_count_6m  실제 credit_score  예측 credit_score
+5911   51         3559.0              52        0.84                  1                 0            286.0            322.2
+3120   22         3021.0              59        0.25                  7                 0            353.0            366.0
+8838   64         3844.0              95        0.65                  9                 0            355.0            349.8
+8399   35         6048.0              59        0.37                  8                 1            352.0            394.2
+6896   69         1500.0              74        0.57                  4                 1            246.0            237.4
+
+저장: models/credit_score_ridge.joblib (Ridge alpha=1)
+
+=== 넓은 Alpha 범위의 계수 (Ridge는 0에 '가까워질' 뿐, Lasso는 정확히 0) ===
+Ridge alpha=      100: age   -0.24, annual_income   57.30, spending_score   -0.16, debt_ratio  -28.43, credit_card_count    0.18, overdue_count_6m  -35.42  (정확히 0인 계수 0개)
+Ridge alpha=    1,000: age   -0.32, annual_income   51.57, spending_score   -0.11, debt_ratio  -25.62, credit_card_count    0.21, overdue_count_6m  -31.85  (정확히 0인 계수 0개)
+Ridge alpha=   10,000: age   -0.39, annual_income   25.79, spending_score    0.02, debt_ratio  -12.87, credit_card_count    0.23, overdue_count_6m  -15.84  (정확히 0인 계수 0개)
+Ridge alpha=  100,000: age   -0.10, annual_income    4.30, spending_score    0.01, debt_ratio   -2.15, credit_card_count    0.06, overdue_count_6m   -2.63  (정확히 0인 계수 0개)
+Ridge alpha=1,000,000: age   -0.01, annual_income    0.46, spending_score    0.00, debt_ratio   -0.23, credit_card_count    0.01, overdue_count_6m   -0.28  (정확히 0인 계수 0개)
+Lasso alpha=      100: age    0.00, annual_income    0.00, spending_score    0.00, debt_ratio    0.00, credit_card_count    0.00, overdue_count_6m    0.00  (정확히 0인 계수 6개)
+Lasso alpha=    1,000: age    0.00, annual_income    0.00, spending_score    0.00, debt_ratio    0.00, credit_card_count    0.00, overdue_count_6m    0.00  (정확히 0인 계수 6개)
+Lasso alpha=   10,000: age    0.00, annual_income    0.00, spending_score    0.00, debt_ratio    0.00, credit_card_count    0.00, overdue_count_6m    0.00  (정확히 0인 계수 6개)
+Lasso alpha=  100,000: age    0.00, annual_income    0.00, spending_score    0.00, debt_ratio    0.00, credit_card_count    0.00, overdue_count_6m    0.00  (정확히 0인 계수 6개)
+Lasso alpha=1,000,000: age    0.00, annual_income    0.00, spending_score    0.00, debt_ratio    0.00, credit_card_count    0.00, overdue_count_6m    0.00  (정확히 0인 계수 6개)
