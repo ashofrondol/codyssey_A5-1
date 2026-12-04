@@ -3,18 +3,18 @@
 if-else 규칙 6개(src/baseline.py)로 연체 여부를 예측하고 Accuracy, Precision, Recall, F1-Score, AUC를 잰다.
 규칙은 데이터에서 배우는 것이 없으므로 Train/Test 양쪽에서 재 보고, ML과의 비교에는 Test 값을 쓴다.
 
-실행: uv run python run_baseline.py → logs/baseline.log, results/baseline.json
+실행: uv run python src/run_baseline.py → logs/baseline.log, results/baseline.json
 """
 
 import json
 
 import pandas as pd
 
-from src.baseline import RULES, predict_frame, rule_hits, spec_example_predict, which_rule
-from src.config import RESULT_DIR
-from src.data import load_data, split_data
-from src.metrics import clf_metrics
-from src.utils import Logger
+from baseline import RULES, predict_frame, rule_hits, spec_example_predict, which_rule
+from config import RESULT_DIR
+from data import load_data, split_data
+from metrics import clf_metrics
+from utils import Logger
 
 
 def fmt(m):

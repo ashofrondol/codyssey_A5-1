@@ -4,7 +4,7 @@
 - "전부 정상(0)이라고 찍는" 모델의 Accuracy를 계산해, 불균형 데이터에서 Accuracy가 왜 부적절한지 숫자로 보인다.
 - 각 변수와 두 타겟의 상관을 본다.
 
-실행: uv run python explore_data.py → logs/explore_data.log, figures/data_overview.png
+실행: uv run python src/explore_data.py → logs/explore_data.log, figures/data_overview.png
 """
 
 import json
@@ -12,10 +12,10 @@ import json
 import matplotlib.pyplot as plt
 import numpy as np
 
-from src.config import CLF_TARGET, FEATURE_KO, FEATURES, REG_TARGET, RESULT_DIR
-from src.data import load_data, split_data
-from src.metrics import clf_metrics
-from src.utils import Logger, save_fig
+from config import CLF_TARGET, FEATURE_KO, FEATURES, REG_TARGET, RESULT_DIR
+from data import load_data, split_data
+from metrics import clf_metrics
+from utils import Logger, save_fig
 
 
 def main():

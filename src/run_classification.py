@@ -7,7 +7,7 @@
 - HistGradientBoosting (balanced, GridSearchCV): 부스팅 앙상블
 하이퍼파라미터는 Train 8,000건 안의 5-fold CV(scoring=roc_auc)로만 고르고, Test 2,000건은 마지막 평가에 한 번만 쓴다.
 
-실행: uv run python run_classification.py
+실행: uv run python src/run_classification.py
 → logs/classification.log, figures/clf_*.png, results/classification.json, models/*.joblib
 """
 
@@ -29,12 +29,12 @@ from sklearn.metrics import ConfusionMatrixDisplay, confusion_matrix, roc_curve
 from sklearn.model_selection import GridSearchCV, cross_val_score, cross_validate
 from sklearn.tree import DecisionTreeClassifier
 
-from src.baseline import predict_frame, rule_hits
-from src.config import FEATURE_KO, FEATURES, MODEL_DIR, REG_TARGET, RESULT_DIR, SEED
-from src.data import cv_splitter, load_data, split_data
-from src.metrics import clf_metrics
-from src.preprocess import make_pipeline
-from src.utils import Logger, df_to_markdown, save_fig
+from baseline import predict_frame, rule_hits
+from config import FEATURE_KO, FEATURES, MODEL_DIR, REG_TARGET, RESULT_DIR, SEED
+from data import cv_splitter, load_data, split_data
+from metrics import clf_metrics
+from preprocess import make_pipeline
+from utils import Logger, df_to_markdown, save_fig
 
 # GridSearchCV 탐색 공간: 파라미터당 후보 5개 이하, 총 조합 100개 이하 (명세 가이드)
 GRIDS = {
@@ -272,8 +272,8 @@ def main():
 
     # 그림 1: 혼동 행렬
     show = ["규칙 기반 베이스라인 (규칙 6개)", "Logistic Regression (불균형 처리 없음)",
-            "Logistic Regression (balanced)", "Random Forest (balanced, 튜닝)"]
-    fig, axes = plt.subplots(1, 4, figsize=(20, 4.6))
+            "Logistic Regression (SMOTE)", "Logistic Regression (balanced)", "Random Forest (balanced, 튜닝)"]
+    fig, axes = plt.subplots(1, 5, figsize=(25, 4.6))
     fig.subplots_adjust(wspace=0.4)
     for ax, name in zip(axes, show):
         ConfusionMatrixDisplay(np.array(cms[name]), display_labels=["정상 0", "연체 1"]).plot(

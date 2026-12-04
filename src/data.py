@@ -7,13 +7,13 @@
 import pandas as pd
 from sklearn.model_selection import KFold, StratifiedKFold, train_test_split
 
-from .config import CLF_TARGET, CV_FOLDS, DATA_PATH, FEATURES, REG_TARGET, SEED, TEST_SIZE
+from config import CLF_TARGET, CV_FOLDS, DATA_PATH, FEATURES, REG_TARGET, SEED, TEST_SIZE
 
 
 def load_data(path=DATA_PATH):
     """finance_data.csv를 읽는다. 파일은 고치지 않는다(명세: 임의 수정 금지)."""
     if not path.exists():
-        raise FileNotFoundError(f"{path}가 없습니다. 먼저 `python data_gen.py`를 실행하세요.")
+        raise FileNotFoundError(f"{path}가 없습니다. 먼저 저장소 맨 위에서 `uv run python src/data_gen.py`를 실행하세요.")
     return pd.read_csv(path)
 
 

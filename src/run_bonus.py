@@ -4,7 +4,7 @@
          같은 5-fold CV(Train 안)로 비교한다.
 보너스 3: Train 크기를 5% → 100%로 늘리며 학습 점수와 검증 점수가 어떻게 변하는지 그린다.
 
-실행: uv run python run_bonus.py (run_classification.py 다음) → logs/bonus.log, figures/bonus_learning_curve.png
+실행: uv run python src/run_bonus.py (run_classification.py 다음) → logs/bonus.log, figures/bonus_learning_curve.png
 """
 
 import json
@@ -15,10 +15,10 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.model_selection import cross_val_score, learning_curve
 
-from src.config import RESULT_DIR, SEED
-from src.data import cv_splitter, load_data, split_data
-from src.preprocess import make_pipeline
-from src.utils import Logger, save_fig
+from config import RESULT_DIR, SEED
+from data import cv_splitter, load_data, split_data
+from preprocess import make_pipeline
+from utils import Logger, save_fig
 
 SIZES = [0.02, 0.05, 0.1, 0.2, 0.4, 0.7, 1.0]
 

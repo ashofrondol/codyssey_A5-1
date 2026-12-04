@@ -5,7 +5,7 @@
 3. 5-fold CV(GridSearchCV)로 Alpha를 고르고, 고른 모델을 models/에 저장한다.
 4. 예측값은 0~1000으로 자른다(np.clip). 명세의 출력 범위와 같다.
 
-실행: uv run python run_regression.py → logs/regression.log, figures/regression_*.png, results/regression.json
+실행: uv run python src/run_regression.py → logs/regression.log, figures/regression_*.png, results/regression.json
 """
 
 import json
@@ -17,11 +17,11 @@ import pandas as pd
 from sklearn.linear_model import Lasso, LinearRegression, Ridge
 from sklearn.model_selection import GridSearchCV, cross_validate
 
-from src.config import FEATURE_KO, FEATURES, MODEL_DIR, RESULT_DIR
-from src.data import cv_splitter, load_data, split_data
-from src.metrics import reg_metrics
-from src.preprocess import make_pipeline
-from src.utils import PLAIN_FORMATTER, Logger, df_to_markdown, save_fig
+from config import FEATURE_KO, FEATURES, MODEL_DIR, RESULT_DIR
+from data import cv_splitter, load_data, split_data
+from metrics import reg_metrics
+from preprocess import make_pipeline
+from utils import PLAIN_FORMATTER, Logger, df_to_markdown, save_fig
 
 ALPHAS = [0.01, 0.1, 1, 10, 100]
 
