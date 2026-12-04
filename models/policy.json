@@ -1,0 +1,10 @@
+{
+  "model": "overdue_final.joblib",
+  "model_name": "Logistic Regression (balanced)",
+  "cost_fn": 5.0,
+  "cost_fp": 1.0,
+  "t_cost": 0.52,
+  "t_low": 0.43,
+  "t_high": 0.78,
+  "rule": "P<t_low 승인, t_low<=P<t_high 보류, P>=t_high 거절"
+}
