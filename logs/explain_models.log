@@ -1,0 +1,62 @@
+=== 따라갈 고객: Test 행 3220 (실제 연체 1, 실제 신용 점수 225) ===
+      age  annual_income  spending_score  debt_ratio  credit_card_count  overdue_count_6m
+3220   59         4095.0              90         0.6                  1                 2
+
+=== 1. 전처리 (Train에서 배운 값으로 변환만 한다) ===
+변수                        원본      대치 후    Train 평균    Train 표준편차     표준화 값
+age                    59.00     59.00     44.7638       14.3681    0.9908
+annual_income        4095.00   4095.00   5036.5544     1941.1620   -0.4850
+spending_score         90.00     90.00     49.7524       28.7575    1.3996
+debt_ratio              0.60      0.60      0.5009        0.2877    0.3443
+credit_card_count       1.00      1.00      5.0163        2.5730   -1.5609
+overdue_count_6m        2.00      2.00      0.5061        0.7169    2.0838
+표준화 값 = (대치 후 값 − Train 평균) ÷ Train 표준편차. 빈 값이 없어서 대치는 값을 바꾸지 않았다.
+
+=== 2. Ridge 회귀: 예상 신용 점수 = 절편 + Σ(계수 × 표준화 값) ===
+age                계수    -0.23 × 표준화 값  0.9908 =    -0.23
+annual_income      계수    58.01 × 표준화 값 -0.4850 =   -28.14
+spending_score     계수    -0.17 × 표준화 값  1.3996 =    -0.24
+debt_ratio         계수   -28.78 × 표준화 값  0.3443 =    -9.91
+credit_card_count  계수     0.17 × 표준화 값 -1.5609 =    -0.27
+overdue_count_6m   계수   -35.87 × 표준화 값  2.0838 =   -74.74
+절편 375.32 + 합 -113.51 = 261.81  (ridge.predict: 261.81)
+
+=== 3. 로지스틱 회귀 (최종 모델): z = 절편 + Σ(계수 × 표준화 값) → P = 1 / (1 + e^-z) ===
+age                계수  -0.0118 × 표준화 값  0.9908 =  -0.0117
+annual_income      계수  -1.9872 × 표준화 값 -0.4850 =   0.9639
+spending_score     계수   0.0284 × 표준화 값  1.3996 =   0.0398
+debt_ratio         계수   1.0422 × 표준화 값  0.3443 =   0.3588
+credit_card_count  계수   0.0297 × 표준화 값 -1.5609 =  -0.0464
+overdue_count_6m   계수   1.2293 × 표준화 값  2.0838 =   2.5615
+z = 절편 -1.8751 + 합 3.8659 = 1.9908
+P(연체) = 1 / (1 + e^-1.9908) = 0.8798  (predict_proba: 0.8798)
+정책: 승인 < 0.43 ≤ 보류 < 0.78 ≤ 거절 → 거절
+
+=== 4. 결정 트리 ({'max_depth': 6, 'min_samples_leaf': 30}) ===
+Test AUC 0.9258 (run_classification.py 결과 0.9258)
+  1단계: annual_income = 4095 ≤ 4310.5 → 왼쪽
+  2단계: overdue_count_6m = 2 > 0.5 → 오른쪽
+  3단계: debt_ratio = 0.6 > 0.445 → 오른쪽
+  4단계: annual_income = 4095 > 3191.5 → 오른쪽
+  5단계: overdue_count_6m = 2 > 1.5 → 오른쪽
+  6단계: annual_income = 4095 > 3724.5 → 오른쪽
+  도착한 잎: Train 고객 44명이 모인 곳, P(연체) = 0.9789 (class_weight로 연체를 무겁게 센 비율)
+  트리 전체: 깊이 6, 잎 52개
+
+=== 5. Random Forest: 트리 300그루의 확률 평균 ===
+트리별 P(연체): 최소 0.0000, 중앙값 0.9583, 최대 1.0000, 0.5 이상이라고 본 트리 288그루
+평균 0.8930 = rf.predict_proba 0.8930
+
+=== 6. HistGradientBoosting ({'l2_regularization': 0.0, 'learning_rate': 0.1, 'max_depth': 2, 'max_iter': 100}) ===
+Test AUC 0.9450 (run_classification.py 결과 0.9450)
+점수(log-odds) = 시작값 + 트리1 + 트리2 + ... 각 트리는 앞까지의 오차를 줄이는 방향으로 learning_rate 0.1만큼만 더한다.
+  트리   1개 후: 점수  0.1492, P(연체) 0.5372, Train log loss 0.6541, Test log loss 0.6539
+  트리   2개 후: 점수  0.2706, P(연체) 0.5672, Train log loss 0.6221, Test log loss 0.6226
+  트리   3개 후: 점수  0.2728, P(연체) 0.5678, Train log loss 0.5925, Test log loss 0.5940
+  트리   5개 후: 점수  0.3985, P(연체) 0.5983, Train log loss 0.5467, Test log loss 0.5493
+  트리  10개 후: 점수  0.6681, P(연체) 0.6611, Train log loss 0.4723, Test log loss 0.4774
+  트리  20개 후: 점수  0.8297, P(연체) 0.6963, Train log loss 0.3928, Test log loss 0.3991
+  트리  50개 후: 점수  1.5611, P(연체) 0.8265, Train log loss 0.3079, Test log loss 0.3186
+  트리 100개 후: 점수  1.9114, P(연체) 0.8712, Train log loss 0.2802, Test log loss 0.2965
+  최종 predict_proba: 0.8712
+  (log loss는 class_weight 없이 잰 값이다. balanced로 학습해 확률이 위로 치우쳐 있어 값 자체는 크다. 줄어드는 모양을 본다)

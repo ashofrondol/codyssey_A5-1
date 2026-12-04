@@ -13,6 +13,8 @@
 - [연체 위험 예측 (분류)](#연체-위험-예측-분류)
 - [앙상블과 특징 중요도](#앙상블과-특징-중요도)
 - [임계값과 승인/보류/거절 정책](#임계값과-승인보류거절-정책)
+- [모델 구조와 동작 원리](#모델-구조와-동작-원리)
+- [실제 프레임워크와 비교](#실제-프레임워크와-비교)
 - [설치 방법](#설치-방법)
 - [실행 방법](#실행-방법)
 - [프로젝트 구조와 흐름](#프로젝트-구조와-흐름)
@@ -37,6 +39,8 @@
 | 분류 | 로지스틱 회귀(불균형 처리 없음/balanced/SMOTE), 결정 트리, Random Forest, HistGradientBoosting + GridSearchCV | [src/run_classification.py](src/run_classification.py) | [로그](logs/classification.log), [혼동 행렬](figures/clf_confusion_matrix.png), [ROC](figures/clf_roc_curve.png) |
 | 정책 | 비용 기준 임계값, 승인/보류/거절 3구간 | [src/run_policy.py](src/run_policy.py) | [로그](logs/policy.log), [그림](figures/policy_threshold.png) |
 | 보너스 | 직접 만든 Transformer, `.py` 모듈화, Learning Curve | [src/features.py](src/features.py), [src/run_bonus.py](src/run_bonus.py) | [로그](logs/bonus.log), [그림](figures/bonus_learning_curve.png) |
+| 모델 동작 | 고객 한 명으로 전처리, 가중합, 시그모이드, 트리 경로, 숲의 평균, 부스팅 단계를 따라가기 | [src/explain_models.py](src/explain_models.py) | [로그](logs/explain_models.log), [그림](figures/explain_linear.png) |
+| 프레임워크 비교 | 직접 만든 변환기 vs 내장 변환기, Pipeline 내부 호출, sklearn vs XGBoost/LightGBM | [src/compare_frameworks.py](src/compare_frameworks.py) | [로그](logs/compare_frameworks.log) |
 
 **핵심 결론**
 - **ML이 규칙보다 낫다.** 같은 Test 2,000건에서 F1이 0.5125 → 0.6274(+22.4%), AUC가 0.8419 → 0.9505(+12.9%)로 올랐다. 규칙은 정상 고객 323명을 거절했다. ML은 연체자를 더 많이 잡으면서(194 → 213명) 오탐을 226명으로 줄였다.
@@ -289,6 +293,182 @@ R6(과소비)은 81명을 거절해 1명만 맞혔다. 카드 수와 소비 점�
 | Random Forest (300그루) | 42.47 ms | 155.7 ms |
 | HistGradientBoosting | 11.73 ms | 21.1 ms |
 
+## 모델 구조와 동작 원리
+
+모델이 숫자를 어떻게 바꿔 답을 내는지, Test 고객 한 명(행 3220)을 따라가며 보였다. 이 고객은 59세, 연 소득 4,095만원, 소비 점수 90, 부채 비율 0.60, 카드 1장, 최근 6개월 연체 2회이고, 실제로 연체했다. 출처: [logs/explain_models.log](logs/explain_models.log), 코드: [src/explain_models.py](src/explain_models.py)
+
+- 최종 모델, Random Forest, Ridge는 저장한 `models/*.joblib`을 그대로 읽었다.
+- 저장하지 않은 결정 트리와 HistGradientBoosting은 같은 Train과 같은 파라미터로 다시 학습했다. Test AUC가 분류 결과와 같은지(0.9258, 0.9450) 확인했다.
+
+### 1. 전처리: 원본 값 → 표준화 값
+
+![전처리](figures/explain_preprocess.png)
+
+`ColumnTransformer`가 숫자 열 6개를 골라 두 단계를 거친다.
+1. `SimpleImputer`: 빈 값을 Train 중앙값으로 채운다. 이 고객은 빈 값이 없어 그대로다.
+2. `StandardScaler`: (값 − Train 평균) ÷ Train 표준편차. 예를 들어 연체 2회는 (2 − 0.51) ÷ 0.72 = **+2.08**이다. "평균보다 표준편차 2개만큼 많다"는 뜻이다.
+
+표준화하면 단위가 다른 변수(만원, 회, 비율)를 같은 눈금으로 비교할 수 있다. 평균과 표준편차는 Train에서만 배운 값이다.
+
+### 2. 선형 모델 (Ridge 회귀, 로지스틱 회귀): 가중합
+
+![선형 모델](figures/explain_linear.png)
+
+**Ridge 회귀**는 "계수 × 표준화 값"을 모두 더하고 절편을 더한다.
+
+| 변수 | 계수 | × 표준화 값 | = 점수에 더해지는 양 |
+|---|---|---|---|
+| 연 소득 | 58.01 | −0.485 | −28.1 |
+| 부채 비율 | −28.78 | +0.344 | −9.9 |
+| 6개월 연체 횟수 | −35.87 | +2.084 | **−74.7** |
+| 나이, 소비 점수, 카드 수 | 약 ±0.2 | | 합 −0.7 |
+
+절편 375.3(Train 평균 점수) − 113.5 = 예상 신용 점수 **261.8**이다(실제 225점). 연체 2회가 점수를 75점 가까이 깎은 것이 가장 크다.
+
+**로지스틱 회귀**(최종 모델)는 같은 모양의 가중합 z를 만든 뒤 0~1 사이 확률로 바꾼다.
+1. 가중합: z = 절편 −1.88 + (연체 +2.56) + (소득 +0.96) + (부채 +0.36) + (나머지 −0.02) = **1.99**
+2. 시그모이드: P = 1 / (1 + e^(−1.99)) = **0.880**. z가 0이면 0.5, 클수록 1에 가까워진다.
+3. 임계값: 0.880 ≥ 0.78이라 **거절** 구간이다([임계값과 승인/보류/거절 정책](#임계값과-승인보류거절-정책)).
+
+모델이 학습한 것은 계수 6개와 절편 1개, 숫자 7개뿐이다. 그래서 판정 이유를 "연체 2회가 +2.56"처럼 그대로 설명할 수 있다.
+
+### 3. 결정 트리: 예/아니요 질문의 연속
+
+![결정 트리](figures/explain_tree.png)
+
+트리는 "연 소득 ≤ 4,310.5?" 같은 질문을 위에서부터 차례로 던진다. 질문과 기준값은 사람이 정하지 않았다. 학습할 때 연체와 정상을 가장 잘 가르는 변수와 기준값을 데이터에서 찾았다. 그림의 기준값은 표준화 값을 원래 단위로 되돌린 것이다.
+
+그림의 상자 읽는 법: `samples`는 그 칸에 온 Train 고객 비율, `value`는 [정상, 연체] 비율(class_weight로 연체를 무겁게 센 값), `class`는 더 많은 쪽이다. 파란색일수록 연체 쪽이다.
+
+고객 3220의 경로 (깊이 6):
+
+| 단계 | 질문 | 고객 값 | 방향 |
+|---|---|---|---|
+| 1 | 연 소득 ≤ 4,310.5 | 4,095 | 예 |
+| 2 | 6개월 연체 ≤ 0.5 | 2 | 아니요 |
+| 3 | 부채 비율 ≤ 0.445 | 0.6 | 아니요 |
+| 4 | 연 소득 ≤ 3,191.5 | 4,095 | 아니요 |
+| 5 | 6개월 연체 ≤ 1.5 | 2 | 아니요 |
+| 6 | 연 소득 ≤ 3,724.5 | 4,095 | 아니요 |
+
+도착한 잎에는 Train 고객 44명이 모여 있고, 연체 확률은 **0.979**다(class_weight로 연체를 무겁게 센 비율). 트리 전체는 잎이 52개다. 잎 하나의 답이 "그 칸에 모인 Train 고객의 비율"이라, 칸이 작으면 우연에 크게 흔들린다(분산).
+
+### 4. Random Forest: 트리 300그루의 평균
+
+![Random Forest](figures/explain_forest.png)
+
+트리마다 Train 데이터를 다르게 뽑고(부트스트랩), 질문마다 변수를 일부만 보게 해서 300그루를 키운다. 고객 3220에 대해 트리 한 그루가 낸 확률은 0.00부터 1.00까지 흩어졌다. 300그루 중 288그루가 0.5 이상이라고 봤고, 평균은 **0.893**이다. 이 평균이 `predict_proba` 값과 같다. 한 그루의 우연한 실수는 평균에서 묻힌다.
+
+### 5. HistGradientBoosting: 트리를 차례로 더해 고치기
+
+![HistGradientBoosting](figures/explain_boosting.png)
+
+깊이 2짜리 작은 트리를 100번 더한다. 트리마다 "지금까지의 예측이 틀린 만큼"을 학습하고, 그 답의 0.1배(learning_rate)만 점수에 더한다.
+
+| 더한 트리 수 | 1 | 10 | 50 | 100 |
+|---|---|---|---|---|
+| 고객 3220의 P(연체) | 0.537 | 0.661 | 0.827 | **0.871** |
+| Test log loss (전체 고객의 오차) | 0.654 | 0.477 | 0.319 | 0.297 |
+
+트리 하나는 거의 반반(0.537)이라 혼자서는 약하다. 그런데 더할수록 이 고객의 확률이 연체 쪽으로 고쳐지고, 전체 고객의 오차도 줄어든다. Random Forest가 "따로 키워 평균"이라면, 부스팅은 "앞 트리의 실수를 다음 트리가 고친다".
+
+| 모델 | 고객 3220의 P(연체) | 정책 (최종 모델 기준) |
+|---|---|---|
+| 로지스틱 회귀 (최종) | 0.880 | 거절 |
+| 결정 트리 | 0.979 | - |
+| Random Forest | 0.893 | - |
+| HistGradientBoosting | 0.871 | - |
+
+## 실제 프레임워크와 비교
+
+이 저장소에서 직접 만든 것과, 실제로 많이 쓰는 라이브러리를 같은 데이터로 비교했다. 출처: [logs/compare_frameworks.log](logs/compare_frameworks.log), 코드: [src/compare_frameworks.py](src/compare_frameworks.py)
+
+**실행 방법**: XGBoost와 LightGBM은 이 저장소의 의존성에 넣지 않았다. 비교할 때만 `uv run --with`로 임시 환경에 붙인다.
+
+```bash
+uv run --with xgboost==2.1.4 --with lightgbm==4.7.0 python src/compare_frameworks.py
+```
+
+- `--with` 없이 실행하면 XGBoost·LightGBM 줄만 건너뛴다.
+- macOS에서 두 라이브러리는 OpenMP(`libomp`)가 필요하다. Homebrew `libomp`가 없는 이 컴퓨터에서는 스크립트가 scikit-learn 휠에 들어 있는 `libomp`를 쓰도록 한 번 다시 실행한다(`DYLD_LIBRARY_PATH`).
+- 최신 XGBoost 3.x는 이 `libomp`와 버전이 맞지 않아, 2.1.4로 고정했다.
+- 기존 결과 로그와 수치는 바꾸지 않는다. 이 스크립트는 자기 로그와 `results/compare_frameworks.json`만 쓴다.
+
+### 1. 직접 만든 변환기 vs Scikit-learn 내장 변환기
+
+| | 직접 만든 `FinanceFeatureEngineer` | 내장 `FunctionTransformer(add_features)` |
+|---|---|---|
+| 출력 | 같다 (열 10개, `equals` True) | 같다 |
+| 2,000행 변환 시간 | 2.46 ms | 2.44 ms |
+| 하이퍼파라미터 | `add_age_group`을 `get_params`로 노출 → GridSearchCV로 켜고 끌 수 있다 | 함수 인자는 `kw_args`로 넘겨야 한다 |
+| 열 이름 (`get_feature_names_out`) | 직접 정의했다 | `feature_names_out`을 따로 주지 않으면 에러(`AttributeError`) |
+
+계산 자체는 똑같고 속도도 같다. 차이는 "Scikit-learn의 약속"(`get_params`, `fit`이 `self` 반환, 배운 값은 `_`로 끝나는 이름, `get_feature_names_out`)을 얼마나 지키느냐다. 약속을 다 지키면 Pipeline, GridSearchCV, `clone` 안에서 내장 변환기와 똑같이 쓸 수 있다.
+
+### 2. 규칙 기반 베이스라인 vs 머신러닝
+
+| | 규칙 기반 (`src/baseline.py`) | 머신러닝 |
+|---|---|---|
+| 기준값을 누가 정하나 | 사람이 상식으로 (예: 연 소득 < 2,500) | 데이터에서 찾는다 (예: 결정 트리의 연 소득 ≤ 4,310.5, 로지스틱 회귀 계수 −1.99) |
+| 출력 | 0/1만 (확률 없음) | 0~1 연체 확률 → 임계값을 비용에 맞게 조정 가능 |
+| 틀린 규칙 | 스스로 못 고친다 (R6 과소비 규칙: 81명 거절, 1명만 맞힘) | 쓸모없는 변수는 계수·중요도가 0 근처가 된다 |
+| Test 성능 | F1 0.5125, AUC 0.8419 | 로지스틱 회귀 F1 0.6274, AUC 0.9505 |
+| 장점 | 설명이 쉽고, 학습 데이터가 없어도 만든다 | 변수 조합과 기준값을 자동으로 정확하게 찾는다 |
+
+### 3. Pipeline이 fit/transform 때 실제로 하는 일
+
+교차검증 중에 기록용 변환기(`Spy`)를 Pipeline 맨 앞에 끼워, 언제 어떤 크기의 데이터로 불리는지 기록했다.
+
+```
+fold 1: fit(6,400행), transform(6,400행), transform(1,600행)
+... (5개 fold 모두 같음)
+```
+
+| 시점 | Pipeline이 하는 일 | 데이터 누수와의 관계 |
+|---|---|---|
+| `cross_val_score` 시작 | fold마다 `clone()`으로 새 Pipeline을 만든다 | 이전 fold에서 배운 평균·계수가 남지 않는다 |
+| `pipe.fit(학습 fold 6,400행)` | 단계마다 `fit_transform`: Spy → Scaler가 평균·표준편차를 배우고 변환 → 변환된 값으로 모델 `fit` | 배우는 것은 학습 fold뿐이다 |
+| `pipe.predict_proba(검증 fold 1,600행)` | 단계마다 `transform`만: 학습 fold에서 배운 평균·표준편차로 변환 → 모델 `predict_proba` | 검증 fold의 평균은 한 번도 계산하지 않는다 |
+| SMOTE (imblearn Pipeline) | `fit` 때만 실행, `predict` 때는 건너뛴다 | 가짜 고객이 검증·Test에 들어가지 않는다 |
+
+Pipeline 없이 `StandardScaler().fit(X_train 전체)` 뒤에 교차검증을 하면, 검증 fold의 평균이 Scaler에 섞여 들어간다. Pipeline은 "fit은 학습 부분에서만"을 코드 구조로 강제한다.
+
+### 4. Scikit-learn의 트리 앙상블 vs XGBoost / LightGBM
+
+같은 Train 8,000건(원본 6개 변수), CPU 스레드 1개로 쟀다. 부스팅 4종은 같은 설정(트리 100개, 깊이 2, learning_rate 0.1)이다.
+
+| 구현 | 학습 시간 | 예측 2,000명 | Test AUC | 빈 값(NaN) 입력 |
+|---|---|---|---|---|
+| sklearn GradientBoosting (정확 분할) | 0.671 s | 4.4 ms | 0.9463 | 에러 (`ValueError`) |
+| sklearn HistGradientBoosting (히스토그램) | 0.223 s | 7.6 ms | 0.9450 | 그대로 학습·예측 |
+| XGBoost 2.1.4 (`tree_method="hist"`) | 0.056 s | 4.5 ms | 0.9453 | 그대로 학습·예측 |
+| LightGBM 4.7.0 | 0.062 s | 6.4 ms | 0.9460 | 그대로 학습·예측 |
+| sklearn RandomForest (300그루) | 2.252 s | 81.4 ms | 0.9429 | 그대로 학습·예측 |
+
+- **AUC는 사실상 같다**(0.945~0.946). 데이터가 선형이고 작아서, 구현 차이가 성능 차이로 이어지지 않았다.
+- **학습 속도는 차이가 크다.** XGBoost와 LightGBM은 HistGradientBoosting보다 약 4배, 정확 분할 GradientBoosting보다 약 11배 빨랐다. 데이터가 수백만 행이면 이 차이가 분 단위가 된다.
+- 시간은 이 컴퓨터가 다른 작업으로 바쁠 때 잰 값이라, 같은 실행 안에서의 크기 비교만 본다.
+- 이 표의 Random Forest(AUC 0.9429)는 원본 단위로 따로 학습한 비교용이다. 분류 결과의 튜닝한 Random Forest(0.9427, 전처리 Pipeline 포함)와는 별개다.
+
+**왜 다른가**
+
+| | sklearn GradientBoosting | sklearn HistGradientBoosting | XGBoost | LightGBM |
+|---|---|---|---|---|
+| 기준값 찾는 법 | 정확 분할: 값을 정렬해 가능한 모든 경계를 시험 | 히스토그램: 값을 최대 255개 구간으로 묶고 구간 경계만 시험 | `hist`(기본): 히스토그램. `exact`도 선택 가능 | 히스토그램 |
+| 트리 키우는 순서 | 깊이 순서 | 잎 단위(가장 좋아지는 잎부터, `max_leaf_nodes`) | 깊이 순서(기본) | 잎 단위(`num_leaves`) |
+| 빈 값 | 지원 안 함 (Imputer 필요) | 학습 때 빈 값이 갈 방향을 배운다 | 같음 (기본 방향을 배운다) | 같음 |
+| 불균형 처리 | `sample_weight`만 | `class_weight` | `scale_pos_weight` | `class_weight`, `is_unbalance` |
+| 그 밖에 | 순수 sklearn, 느리지만 단순 | sklearn 안에서 LightGBM 방식을 구현 | 정규화 항(λ, γ), GPU·분산 학습 | GOSS·EFB 같은 속도 기법, 범주형 직접 지원 |
+
+**이 저장소에서 XGBoost를 쓰지 않은 이유**: 성능이 같았고, 후속 과제 A5-2가 Scikit-learn 내장 모델만 허용한다. 대신 같은 히스토그램 방식인 HistGradientBoosting을 썼다.
+
+### 5. 딥러닝 프레임워크(PyTorch 등)와의 관계
+
+- 로지스틱 회귀는 **입력 6개, 출력 1개, 시그모이드를 쓰는 신경망 뉴런 하나**와 같은 식이다(z = w·x + b, P = σ(z)).
+- 차이는 학습 방법이다. Scikit-learn `LogisticRegression`은 데이터 8,000건 전체를 한 번에 보고 lbfgs라는 최적화 방법으로 정답에 가까운 계수를 바로 찾는다.
+- PyTorch로 만들면 손실 함수, 미니배치 반복, 학습률, 에폭을 직접 정하고, 기울기는 autograd가 계산한다. 층을 여러 개 쌓을 수 있고 GPU를 쓸 수 있다.
+- 이 데이터(표 형태, 1만 건, 선형 관계)에서는 층을 쌓아도 얻을 것이 거의 없다. 로지스틱 회귀가 이미 가장 높은 AUC였다. 딥러닝은 이미지·문장처럼 사람이 변수를 정하기 어려운 데이터에서 강하다. 표 데이터에서는 지금도 트리 앙상블(XGBoost, LightGBM)과 선형 모델이 흔히 쓰인다.
+
 ## 설치 방법
 
 Python 3.10 이상에서 동작한다. 개발과 검증은 Python 3.13.18, scikit-learn 1.9.1에서 했다.
@@ -325,6 +505,7 @@ uv run python src/run_all.py
 | 6 | `uv run python src/run_classification.py` | 분류 모델 7종, GridSearchCV, 혼동 행렬, ROC, 특징 중요도 | `logs/classification.log`, `figures/clf_*.png`, `models/overdue_*.joblib` |
 | 7 | `uv run python src/run_policy.py` | 임계값과 3구간 정책 (6 다음에 실행) | `logs/policy.log`, `figures/policy_threshold.png`, `models/policy.json` |
 | 8 | `uv run python src/run_bonus.py` | 파생변수 효과, Learning Curve (6 다음에 실행) | `logs/bonus.log`, `figures/bonus_learning_curve.png` |
+| 9 | `uv run python src/explain_models.py` | 고객 한 명으로 모델 동작 따라가기 (6, 7 다음에 실행) | `logs/explain_models.log`, `figures/explain_*.png` |
 
 GridSearchCV가 시간의 대부분을 쓴다. 다른 작업으로 바쁜 이 컴퓨터에서 전체 8분이 걸렸고, 한가한 컴퓨터에서는 더 빨리 끝난다.
 
@@ -371,6 +552,8 @@ codyssey_A5-1/
 │   ├── run_classification.py #   4. 분류 (불균형, 앙상블, GridSearchCV)
 │   ├── run_policy.py         #   5. 임계값과 정책
 │   ├── run_bonus.py          #   보너스 1, 3
+│   ├── explain_models.py     #   모델 구조와 동작 그림 (고객 한 명 따라가기)
+│   ├── compare_frameworks.py #   실제 프레임워크와 비교 (run_all에는 없음, uv run --with로 실행)
 │   ├── run_all.py            #   위 단계를 순서대로 실행
 │   └── predict.py            #   저장한 모델로 새 고객 판정
 ├── finance_data.csv          # 생성 데이터 (저장소 맨 위에 생김, *.csv라 git 제외)
