@@ -17,7 +17,7 @@
 - [9단계: 앙상블과 GridSearchCV](#9단계-앙상블과-gridsearchcv)
 - [10단계: 임계값과 승인/보류/거절 정책](#10단계-임계값과-승인보류거절-정책)
 - [11단계: 보너스 (Custom Transformer, Learning Curve)](#11단계-보너스-custom-transformer-learning-curve)
-- [평가 대비: 질문과 짧은 답](#평가-대비-질문과-짧은-답)
+- [복습: 핵심 질문과 짧은 답](#복습-핵심-질문과-짧은-답)
 - [추천 진행 방식](#추천-진행-방식)
 
 ---
@@ -35,7 +35,7 @@
 - 회귀는 "얼마나 가깝게 맞혔나"(오차)를 본다. 350점을 340점으로 맞히면 10점 틀린 것이다.
 - 분류는 "맞았나 틀렸나"와 "어느 쪽으로 틀렸나"를 본다. 연체자를 정상으로 본 실수와 정상을 연체로 본 실수는 은행에 주는 피해가 다르다.
 
-**이 데이터의 비밀** ([data_gen.py](data_gen.py)): 정답이 만들어진 공식을 알고 있다.
+**이 데이터의 비밀** ([src/data_gen.py](src/data_gen.py)): 정답이 만들어진 공식을 알고 있다.
 
 ```
 credit_score = 300 + 연소득/100 × 3 − 연체횟수 × 50 − 부채비율 × 100 + 노이즈(표준편차 30)
@@ -52,7 +52,7 @@ is_overdue   = 1  (credit_score가 하위 15% 기준 292점 미만이고, 무작
 
 ## 2단계: 데이터 살펴보기와 불균형
 
-코드: [explore_data.py](explore_data.py), 결과: [logs/explore_data.log](logs/explore_data.log)
+코드: [src/explore_data.py](src/explore_data.py), 결과: [logs/explore_data.log](logs/explore_data.log)
 
 **불균형 데이터**는 한쪽 정답이 훨씬 적은 데이터다. 이 데이터는 연체(1)가 10,000명 중 1,201명(12.01%)뿐이다.
 
@@ -74,7 +74,7 @@ Test 2,000명 중 연체자는 240명이다. "모두 정상"이라고 찍는 게
 
 ## 3단계: 규칙 기반 베이스라인
 
-코드: [src/baseline.py](src/baseline.py), [run_baseline.py](run_baseline.py)
+코드: [src/baseline.py](src/baseline.py), [src/run_baseline.py](src/run_baseline.py)
 
 **베이스라인**은 "최소한 이것보다는 잘해야 한다"는 비교 기준이다. 사람이 상식으로 if-else 규칙을 만든다.
 
@@ -118,7 +118,7 @@ else:                                  return 0
 
 ## 5단계: 전처리 파이프라인과 데이터 누수
 
-코드: [src/preprocess.py](src/preprocess.py), 점검: [check_pipeline.py](check_pipeline.py) → [logs/check_pipeline.log](logs/check_pipeline.log)
+코드: [src/preprocess.py](src/preprocess.py), 점검: [src/check_pipeline.py](src/check_pipeline.py) → [logs/check_pipeline.log](logs/check_pipeline.log)
 
 **전처리 단계**
 
@@ -144,13 +144,13 @@ else:                                  return 0
 - `pipe.predict(X_test)`는 그 값을 **적용만**(transform) 한다.
 - GridSearchCV와 cross_val_score는 fold마다 Pipeline을 새로 fit하므로, 쪽지시험 조각도 보지 않는다.
 
-`check_pipeline.py`의 1번 점검이 "Scaler가 기억한 평균 = Train 평균 ≠ 전체 평균"을 숫자로 확인한다.
+`src/check_pipeline.py`의 1번 점검이 "Scaler가 기억한 평균 = Train 평균 ≠ 전체 평균"을 숫자로 확인한다.
 
 ---
 
 ## 6단계: 회귀 지표와 규제 (Ridge, Lasso)
 
-코드: [run_regression.py](run_regression.py), 결과: [logs/regression.log](logs/regression.log)
+코드: [src/run_regression.py](src/run_regression.py), 결과: [logs/regression.log](logs/regression.log)
 
 **회귀 지표** — 세 고객의 실제 점수가 300, 350, 400이고 예측이 310, 340, 430이라면 오차는 +10, −10, +30이다.
 
@@ -186,7 +186,7 @@ else:                                  return 0
 
 ## 7단계: 분류 지표 (혼동 행렬, F1, ROC-AUC)
 
-코드: [src/metrics.py](src/metrics.py), [run_classification.py](run_classification.py)
+코드: [src/metrics.py](src/metrics.py), [src/run_classification.py](src/run_classification.py)
 
 **혼동 행렬** (Confusion Matrix) — 연체를 Positive(1)로 둔다.
 
@@ -225,7 +225,7 @@ AUC는 임계값과 상관없이 "순서를 잘 매기는가"를 보므로, 불�
 
 ## 8단계: 불균형 처리 (class_weight, SMOTE)
 
-코드: [src/preprocess.py](src/preprocess.py)의 `make_pipeline(..., sampler=SMOTE())`, [run_classification.py](run_classification.py)
+코드: [src/preprocess.py](src/preprocess.py)의 `make_pipeline(..., sampler=SMOTE())`, [src/run_classification.py](src/run_classification.py)
 
 연체자가 12%뿐이면 모델은 "대부분 정상이라고 하면 손해가 적다"고 배운다. 그래서 확률이 낮게 나오고, 임계값 0.5에서는 연체자를 많이 놓친다.
 
@@ -241,14 +241,14 @@ AUC는 임계값과 상관없이 "순서를 잘 매기는가"를 보므로, 불�
 
 **왜 Test에는 적용하지 않나?**
 - Test는 "실제 은행에 오는 고객"을 흉내 낸다. 실제 고객 중 연체자는 12%다. 가짜 연체자를 섞어 50%로 만들면 Precision, Accuracy가 실제와 다른 세상의 숫자가 된다.
-- SMOTE의 가짜 점은 학습 데이터로 만든 것이다. 그것이 검증에 들어가면 학습 데이터를 다시 채점하는 셈이라 점수가 부풀려진다. `check_pipeline.py` 5번 점검이 이것을 숫자로 보인다.
+- SMOTE의 가짜 점은 학습 데이터로 만든 것이다. 그것이 검증에 들어가면 학습 데이터를 다시 채점하는 셈이라 점수가 부풀려진다. `src/check_pipeline.py` 5번 점검이 이것을 숫자로 보인다.
 - imblearn의 Pipeline은 샘플러를 `fit` 때만 실행하고 `predict` 때는 건너뛴다. 그래서 Pipeline 안에 넣으면 자동으로 Train에만 적용된다.
 
 ---
 
 ## 9단계: 앙상블과 GridSearchCV
 
-코드: [run_classification.py](run_classification.py)
+코드: [src/run_classification.py](src/run_classification.py)
 
 **결정 트리**: "소득 < 3,000?" → "연체 ≥ 2?" 같은 질문을 이어 가며 고객을 나눈다. 깊게 키우면 학습 데이터를 다 외워서(Train AUC 1.0) 새 데이터에서 크게 흔들린다. 이것이 **분산(variance)이 큰** 모델이다.
 
@@ -281,7 +281,7 @@ AUC는 임계값과 상관없이 "순서를 잘 매기는가"를 보므로, 불�
 
 ## 10단계: 임계값과 승인/보류/거절 정책
 
-코드: [run_policy.py](run_policy.py), 결과: [logs/policy.log](logs/policy.log)
+코드: [src/run_policy.py](src/run_policy.py), 결과: [logs/policy.log](logs/policy.log)
 
 모델은 연체 확률만 낸다. "몇 % 이상이면 거절"은 은행이 정한다.
 
@@ -312,7 +312,7 @@ AUC는 임계값과 상관없이 "순서를 잘 매기는가"를 보므로, 불�
 - 약속: `__init__`은 받은 값을 그대로 저장만, `fit`은 배운 값을 `이름_`으로 저장하고 `self` 반환, `transform`은 변환만.
 - 이 저장소의 `FinanceFeatureEngineer`는 부채 금액(소득 × 부채 비율), 가처분 소득, 연체 경험 여부, 나이대(범주형)를 만든다. 나이대는 One-Hot 인코딩 단계를 실제로 쓰게 한다.
 
-**Learning Curve** ([run_bonus.py](run_bonus.py))
+**Learning Curve** ([src/run_bonus.py](src/run_bonus.py))
 - 학습 데이터를 조금씩 늘리며 학습 점수와 검증 점수를 그린다.
 - 두 곡선이 **둘 다 낮은 곳에서 만나면** 편향이 큰 것(모델이 너무 단순) → 더 복잡한 모델이 필요하다.
 - 두 곡선 사이가 **크게 벌어져 있으면** 분산이 큰 것(외우는 중) → 데이터를 늘리거나 규제한다.
@@ -320,11 +320,11 @@ AUC는 임계값과 상관없이 "순서를 잘 매기는가"를 보므로, 불�
 
 ---
 
-## 평가 대비: 질문과 짧은 답
+## 복습: 핵심 질문과 짧은 답
 
 | 질문 | 짧은 답 (자세한 근거는 README) |
 |---|---|
-| 전처리→학습→평가를 어떻게 나눴나? | `src/data.py`(읽기·분할) → `src/preprocess.py`(전처리 Pipeline) → `run_*.py`(모델별 학습·평가). 회귀와 분류가 같은 분할, 같은 전처리 함수를 쓰고 맨 끝 모델만 다르다 |
+| 전처리→학습→평가를 어떻게 나눴나? | `src/data.py`(읽기·분할) → `src/preprocess.py`(전처리 Pipeline) → `src/run_*.py`(모델별 학습·평가). 회귀와 분류가 같은 분할, 같은 전처리 함수를 쓰고 맨 끝 모델만 다르다 |
 | fit은 어디서? | `make_pipeline(...).fit(X_train, y_train)`과 GridSearchCV 안. Test에는 `predict`/`predict_proba`만 부른다 |
 | 왜 Accuracy가 아니라 F1과 AUC인가? | 모두 정상이라고 찍어도 Accuracy 0.88이지만 Recall 0, F1 0, AUC 0.5다 |
 | L1과 L2의 차이를 어떻게 확인했나? | Lasso는 α = 1에서 생성 공식에 없는 세 변수의 계수가 정확히 0. Ridge는 α = 1,000,000에서도 0이 아니다 |
@@ -337,9 +337,9 @@ AUC는 임계값과 상관없이 "순서를 잘 매기는가"를 보므로, 불�
 
 ## 추천 진행 방식
 
-1. `uv run python data_gen.py`로 데이터를 만들고 `explore_data.py` 로그를 읽는다. 생성 공식과 상관계수가 맞는지 본다.
-2. `run_baseline.py`를 돌리고 규칙을 하나씩 바꿔 본다. 어떤 규칙이 Precision을 올리고 어떤 규칙이 FP만 늘리는지 본다.
-3. `check_pipeline.py`로 누수 점검을 읽고, 일부러 `scaler.fit(전체 데이터)`처럼 틀리게 바꿔 숫자가 어떻게 달라지는지 본다.
-4. `run_regression.py`의 계수 그래프를 보며 6단계를 다시 읽는다.
-5. `run_classification.py`의 혼동 행렬과 ROC 곡선을 보며 7~9단계를 다시 읽는다.
-6. `run_policy.py`에서 비용(5:1)을 10:1, 2:1로 바꿔 임계값이 어떻게 움직이는지 본다.
+1. `uv run python src/data_gen.py`로 데이터를 만들고 `src/explore_data.py` 로그를 읽는다. 생성 공식과 상관계수가 맞는지 본다.
+2. `src/run_baseline.py`를 돌리고 규칙을 하나씩 바꿔 본다. 어떤 규칙이 Precision을 올리고 어떤 규칙이 FP만 늘리는지 본다.
+3. `src/check_pipeline.py`로 누수 점검을 읽고, 일부러 `scaler.fit(전체 데이터)`처럼 틀리게 바꿔 숫자가 어떻게 달라지는지 본다.
+4. `src/run_regression.py`의 계수 그래프를 보며 6단계를 다시 읽는다.
+5. `src/run_classification.py`의 혼동 행렬과 ROC 곡선을 보며 7~9단계를 다시 읽는다.
+6. `src/run_policy.py`에서 비용(5:1)을 10:1, 2:1로 바꿔 임계값이 어떻게 움직이는지 본다.

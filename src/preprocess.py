@@ -22,7 +22,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from .features import FinanceFeatureEngineer
+from features import FinanceFeatureEngineer
 
 
 def build_preprocessor():

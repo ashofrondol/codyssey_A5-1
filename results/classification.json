@@ -105,7 +105,7 @@
       "best_params": {
         "C": 0.01
       },
-      "seconds": 10.82203197479248
+      "seconds": 8.689324855804443
     },
     "Decision Tree (balanced, 튜닝)": {
       "combos": 20,
@@ -113,7 +113,7 @@
         "max_depth": 6,
         "min_samples_leaf": 30
       },
-      "seconds": 0.9047379493713379
+      "seconds": 0.8810386657714844
     },
     "Random Forest (balanced, 튜닝)": {
       "combos": 60,
@@ -123,7 +123,7 @@
         "min_samples_leaf": 10,
         "n_estimators": 300
       },
-      "seconds": 57.981274127960205
+      "seconds": 54.626380920410156
     },
     "HistGradientBoosting (balanced, 튜닝)": {
       "combos": 24,
@@ -133,7 +133,7 @@
         "max_depth": 2,
         "max_iter": 100
       },
-      "seconds": 8.737396955490112
+      "seconds": 12.233726024627686
     }
   },
   "tree_vs_forest": [
@@ -248,20 +248,20 @@
   "final_model": "Logistic Regression (balanced)",
   "speed": {
     "Logistic Regression (balanced)": {
-      "one_ms": 3.6236640003153298,
-      "batch_2000_ms": 5.8056889993167715
+      "one_ms": 3.2364295002480503,
+      "batch_2000_ms": 3.4667119980440475
     },
     "Decision Tree (balanced, 튜닝)": {
-      "one_ms": 3.5583990002123755,
-      "batch_2000_ms": 3.749097000763868
+      "one_ms": 3.7128865005797707,
+      "batch_2000_ms": 4.255723000824219
     },
     "Random Forest (balanced, 튜닝)": {
-      "one_ms": 42.02636550053285,
-      "batch_2000_ms": 97.91659399979835
+      "one_ms": 42.46908449931652,
+      "batch_2000_ms": 155.69230999972206
     },
     "HistGradientBoosting (balanced, 튜닝)": {
-      "one_ms": 6.16121450002538,
-      "batch_2000_ms": 15.549705000012182
+      "one_ms": 11.730348500350374,
+      "batch_2000_ms": 21.134475002327235
     }
   },
   "importance": [

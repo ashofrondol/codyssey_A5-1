@@ -6,7 +6,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
 
-from .config import FIG_DIR, LOG_DIR
+from config import FIG_DIR, LOG_DIR
 
 # 한글 글꼴. 마이너스 기호는 일반 하이픈으로 그려 글자가 깨지지 않게 한다.
 plt.rcParams["font.family"] = "AppleGothic"

@@ -7,7 +7,7 @@
 5. 잘못된 방법(SMOTE를 먼저 하고 교차검증)과 올바른 방법(Pipeline 안의 SMOTE)의 CV 점수 차이
 6. 직접 만든 Transformer가 clone/get_params/set_params를 지원하는지
 
-실행: uv run python check_pipeline.py → logs/check_pipeline.log
+실행: uv run python src/check_pipeline.py → logs/check_pipeline.log
 """
 
 import numpy as np
@@ -17,11 +17,11 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import cross_val_score
 
-from src.config import FEATURES, SEED
-from src.data import cv_splitter, load_data, split_data
-from src.features import FinanceFeatureEngineer
-from src.preprocess import make_pipeline
-from src.utils import Logger
+from config import FEATURES, SEED
+from data import cv_splitter, load_data, split_data
+from features import FinanceFeatureEngineer
+from preprocess import make_pipeline
+from utils import Logger
 
 
 def main():

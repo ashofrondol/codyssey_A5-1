@@ -1,7 +1,7 @@
 """저장한 모델로 새 고객을 판정한다. (학습 없이 models/*.joblib만 읽는다)
 
 예시:
-    uv run python predict.py --age 35 --annual_income 3200 --spending_score 60 \
+    uv run python src/predict.py --age 35 --annual_income 3200 --spending_score 60 \
         --debt_ratio 0.85 --credit_card_count 4 --overdue_count_6m 2
 
 출력: 예상 신용 점수(0~1000), 연체 확률(0~1), 정책(승인/보류/거절)
@@ -20,7 +20,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from src.config import FEATURES, MODEL_DIR
+from config import FEATURES, MODEL_DIR
 
 
 def load_models():
