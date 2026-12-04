@@ -1,0 +1,58 @@
+{
+  "model": "overdue_final.joblib",
+  "model_name": "Logistic Regression (balanced)",
+  "cost_fn": 5.0,
+  "cost_fp": 1.0,
+  "t_cost": 0.52,
+  "t_low": 0.43,
+  "t_high": 0.78,
+  "rule": "P<t_low 승인, t_low<=P<t_high 보류, P>=t_high 거절",
+  "test_thresholds": {
+    "임계값 0.5": {
+      "threshold": 0.5,
+      "cost": 361.0,
+      "TN": 1534,
+      "FP": 226,
+      "FN": 27,
+      "TP": 213,
+      "Accuracy": 0.8735,
+      "Precision": 0.48519362186788156,
+      "Recall": 0.8875,
+      "F1-Score": 0.6273932253313697,
+      "AUC": 0.9505255681818182
+    },
+    "비용 최소 0.52": {
+      "threshold": 0.52,
+      "cost": 360.0,
+      "TN": 1545,
+      "FP": 215,
+      "FN": 29,
+      "TP": 211,
+      "Accuracy": 0.878,
+      "Precision": 0.4953051643192488,
+      "Recall": 0.8791666666666667,
+      "F1-Score": 0.6336336336336337,
+      "AUC": 0.9505255681818182
+    }
+  },
+  "test_bands": {
+    "승인": {
+      "count": 1473,
+      "share": 0.7365,
+      "overdue": 16,
+      "overdue_rate": 0.010862186014935505
+    },
+    "보류": {
+      "count": 293,
+      "share": 0.1465,
+      "overdue": 67,
+      "overdue_rate": 0.22866894197952217
+    },
+    "거절": {
+      "count": 234,
+      "share": 0.117,
+      "overdue": 157,
+      "overdue_rate": 0.6709401709401709
+    }
+  }
+}

@@ -1,0 +1,82 @@
+Train 8,000건 (연체 961건), Test 2,000건 (연체 240건)
+입력 변수: ['age', 'annual_income', 'spending_score', 'debt_ratio', 'credit_card_count', 'overdue_count_6m'] (credit_score 제외: is_overdue가 credit_score로 만들어져 정답 누수)
+
+=== GridSearchCV (5-fold, scoring=roc_auc, Train에서만) ===
+Logistic Regression (balanced): 조합 5개 × 5 fold, 10.8초
+  최적 파라미터 {'C': 0.01}, CV AUC 0.9539 ± 0.0081
+Decision Tree (balanced, 튜닝): 조합 20개 × 5 fold, 0.9초
+  최적 파라미터 {'max_depth': 6, 'min_samples_leaf': 30}, CV AUC 0.9360 ± 0.0124
+Random Forest (balanced, 튜닝): 조합 60개 × 5 fold, 58.0초
+  최적 파라미터 {'max_depth': None, 'max_features': 'sqrt', 'min_samples_leaf': 10, 'n_estimators': 300}, CV AUC 0.9480 ± 0.0064
+HistGradientBoosting (balanced, 튜닝): 조합 24개 × 5 fold, 8.7초
+  최적 파라미터 {'l2_regularization': 0.0, 'learning_rate': 0.1, 'max_depth': 2, 'max_iter': 100}, CV AUC 0.9515 ± 0.0074
+
+=== 같은 깊이 제한에서 단일 트리 vs 랜덤 포레스트 (5-fold CV AUC) ===
+max_depth=6     트리 1그루     Train AUC 0.9603, CV AUC 0.9219 ± 0.0086
+max_depth=6     포레스트 300그루 Train AUC 0.9685, CV AUC 0.9470 ± 0.0068
+max_depth=None  트리 1그루     Train AUC 1.0000, CV AUC 0.7374 ± 0.0202
+max_depth=None  포레스트 300그루 Train AUC 1.0000, CV AUC 0.9445 ± 0.0068
+
+=== Test Set 성능 비교 (2,000건, 확률 모델은 임계값 0.5) ===
+AUC: 베이스라인은 '걸린 규칙 수(0~6)', ML은 연체 확률로 계산
+| 모델 | Accuracy | Precision | Recall | F1-Score | AUC | CV AUC (Train 5-fold) |
+|---|---|---|---|---|---|---|
+| 규칙 기반 베이스라인 (규칙 6개) | 0.8155 | 0.3752 | 0.8083 | 0.5125 | 0.8419 | nan |
+| Logistic Regression (불균형 처리 없음) | 0.9205 | 0.7077 | 0.5750 | 0.6345 | 0.9505 | 0.9537 |
+| Logistic Regression (SMOTE) | 0.8845 | 0.5109 | 0.8750 | 0.6452 | 0.9504 | 0.9538 |
+| Logistic Regression (balanced) | 0.8735 | 0.4852 | 0.8875 | 0.6274 | 0.9505 | 0.9539 |
+| Decision Tree (balanced, 튜닝) | 0.8450 | 0.4268 | 0.8500 | 0.5682 | 0.9258 | 0.9360 |
+| Random Forest (balanced, 튜닝) | 0.8730 | 0.4836 | 0.8583 | 0.6186 | 0.9427 | 0.9480 |
+| HistGradientBoosting (balanced, 튜닝) | 0.8675 | 0.4719 | 0.8750 | 0.6131 | 0.9450 | 0.9515 |
+| 참고: Ridge 점수 < Train 하위 15% 점수 | 0.9175 | 0.6415 | 0.7083 | 0.6733 | 0.9501 | nan |
+
+=== 혼동 행렬 (행: 실제 0/1, 열: 예측 0/1) ===
+규칙 기반 베이스라인 (규칙 6개): TN 1437, FP 323, FN 46, TP 194
+Logistic Regression (불균형 처리 없음): TN 1703, FP 57, FN 102, TP 138
+Logistic Regression (SMOTE): TN 1559, FP 201, FN 30, TP 210
+Logistic Regression (balanced): TN 1534, FP 226, FN 27, TP 213
+Decision Tree (balanced, 튜닝): TN 1486, FP 274, FN 36, TP 204
+Random Forest (balanced, 튜닝): TN 1540, FP 220, FN 34, TP 206
+HistGradientBoosting (balanced, 튜닝): TN 1525, FP 235, FN 30, TP 210
+
+=== 참고: 진짜 credit_score를 알 때의 한계 (정답 생성 규칙 그대로) ===
+credit_score < 292 → 연체: Precision 0.8000, Recall 1.0000, F1 0.8889, Accuracy 0.9700
+→ 정답 생성 과정의 무작위(80%) 때문에 어떤 모델도 Precision을 약 0.8 넘게 올리기 어렵다.
+
+=== 최종 모델 (Train CV AUC 최고): Logistic Regression (balanced) ===
+CV AUC 0.9539, Test AUC 0.9505, Test F1 0.6274
+Logistic Regression (balanced) vs 베이스라인: F1 0.5125 → 0.6274 (+22.4%), AUC 0.8419 → 0.9505 (+12.9%)
+Random Forest (balanced, 튜닝) vs 베이스라인: F1 0.5125 → 0.6186 (+20.7%), AUC 0.8419 → 0.9427 (+12.0%)
+HistGradientBoosting (balanced, 튜닝) vs 베이스라인: F1 0.5125 → 0.6131 (+19.6%), AUC 0.8419 → 0.9450 (+12.2%)
+
+=== 연체 확률 출력 예시 (Test 앞 8명, 최종 모델과 RF) ===
+      age  annual_income  spending_score  debt_ratio  credit_card_count  overdue_count_6m  실제  P(연체) 최종  P(연체) RF
+5911   51         3559.0              52        0.84                  1                 0   1     0.487     0.368
+3120   22         3021.0              59        0.25                  7                 0   0     0.177     0.139
+8838   64         3844.0              95        0.65                  9                 0   0     0.288     0.125
+8399   35         6048.0              59        0.37                  8                 1   0     0.077     0.016
+6896   69         1500.0              74        0.57                  4                 1   1     0.945     0.933
+2001   67         2376.0              19        0.06                  4                 0   0     0.158     0.127
+3220   59         4095.0              90        0.60                  1                 2   1     0.880     0.893
+8156   28         5529.0              76        0.04                  8                 0   0     0.008     0.003
+확률 범위: 최종 모델 0.0000 ~ 0.9994
+
+=== 예측 속도 (이 컴퓨터 기준, 학습 제외, CPU 스레드 1개로 고정) ===
+Logistic Regression (balanced)           1명    3.62 ms, 2,000명      5.8 ms
+Decision Tree (balanced, 튜닝)             1명    3.56 ms, 2,000명      3.7 ms
+Random Forest (balanced, 튜닝)             1명   42.03 ms, 2,000명     97.9 ms
+HistGradientBoosting (balanced, 튜닝)      1명    6.16 ms, 2,000명     15.5 ms
+
+=== Random Forest 특징 중요도 ===
+| 변수 | 불순도 감소(MDI) | 순열 중요도(AUC 감소) | 순열 표준편차 |
+|---|---|---|---|
+| annual_income | 0.5218 | 0.2258 | 0.0062 |
+| overdue_count_6m | 0.2512 | 0.1130 | 0.0069 |
+| debt_ratio | 0.1630 | 0.0661 | 0.0051 |
+| spending_score | 0.0275 | -0.0009 | 0.0007 |
+| age | 0.0236 | 0.0006 | 0.0008 |
+| credit_card_count | 0.0129 | 0.0011 | 0.0005 |
+
+저장: models/credit_score_ridge.joblib (3 KB)
+저장: models/overdue_final.joblib (2 KB)
+저장: models/overdue_rf.joblib (2458 KB)

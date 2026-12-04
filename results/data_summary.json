@@ -1,0 +1,14 @@
+{
+  "n_rows": 10000,
+  "overdue_count": 1201,
+  "overdue_rate": 0.1201,
+  "score_threshold_q15": 292.0,
+  "income_floor_rows": 408,
+  "all_zero_test": {
+    "Accuracy": 0.88,
+    "Precision": 0.0,
+    "Recall": 0.0,
+    "F1-Score": 0.0,
+    "AUC": 0.5
+  }
+}

@@ -1,0 +1,38 @@
+=== 1. 전처리 기준값은 Train에서만 계산된다 ===
+변수                    Scaler 평균     Train 평균        전체 평균    Imputer 값    Train 중앙값
+age                     44.7638      44.7638      44.6204      45.0000      45.0000
+annual_income         5036.5544    5036.5544    5033.5813    4998.0000    4998.0000
+spending_score          49.7524      49.7524      49.8742      49.0000      49.0000
+debt_ratio               0.5009       0.5009       0.5013       0.5100       0.5100
+credit_card_count        5.0163       5.0163       5.0181       5.0000       5.0000
+overdue_count_6m         0.5061       0.5061       0.5060       0.0000       0.0000
+Scaler 평균 = Train 평균, Imputer 값 = Train 중앙값: True
+Scaler 평균 ≠ 전체(Train+Test) 평균: True
+
+=== 2. 빈 값이 있는 Test도 에러 없이 예측 (메모리 복사본에 5% NaN 주입) ===
+주입한 NaN 개수: 603, 예측 확률 중 NaN: 0, 확률 범위 0.0000 ~ 1.0000
+
+=== 3. 범주형 인코딩 (보너스 Transformer가 만든 age_group) ===
+Train에서 배운 범주: ['20대', '30대', '40대', '50대', '60대']
+전처리 후 열 이름: ['age', 'annual_income', 'spending_score', 'debt_ratio', 'credit_card_count', 'overdue_count_6m', 'debt_amount', 'disposable_income', 'has_overdue', 'age_group_20대', 'age_group_30대', 'age_group_40대', 'age_group_50대', 'age_group_60대']
+Train에 없는 나이(15, 75, 85세)도 예측: [0.6576, 0.0676, 0.1342] (handle_unknown='ignore' → 모든 One-Hot 칸이 0)
+
+=== 4. SMOTE는 학습 때만 동작한다 ===
+학습 때 모델이 본 데이터: 정상 7039, 연체 7039 (원래 Train 연체 961)
+Test 예측 결과 행 수: 2000 (Test 행 수 2000와 같다 → 예측 때는 SMOTE를 건너뛴다)
+
+=== 5. 잘못된 순서(SMOTE 먼저 → 교차검증) vs 올바른 순서(Pipeline 안의 SMOTE) ===
+잘못된 방법 CV AUC: 0.9747 ± 0.0032  (검증 fold에 합성 샘플과 그 '이웃'이 섞여 부풀려짐)
+올바른 방법 CV AUC: 0.9409 ± 0.0072
+같은 RF+SMOTE의 실제 Test AUC: 0.9393 → 올바른 방법의 CV 점수가 실제와 가깝다
+
+=== 6. 직접 만든 Transformer와 Scikit-learn 약속 ===
+get_params(): {'add_age_group': False}
+clone 후 set_params(add_age_group=True): {'add_age_group': True}
+      age  annual_income  spending_score  debt_ratio  credit_card_count  overdue_count_6m  debt_amount  disposable_income  has_overdue age_group
+1559   40         4613.0              16        0.98                  7                 0      4520.74              92.26            0       40대
+7318   40         5914.0              57        0.83                  1                 0      4908.62            1005.38            0       40대
+4825   22         3466.0              11        0.90                  2                 0      3119.40             346.60            0       20대
+get_feature_names_out(): ['age', 'annual_income', 'spending_score', 'debt_ratio', 'credit_card_count', 'overdue_count_6m', 'debt_amount', 'disposable_income', 'has_overdue', 'age_group']
+
+모든 점검 통과: True

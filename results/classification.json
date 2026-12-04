@@ -1,0 +1,305 @@
+{
+  "table": [
+    {
+      "모델": "규칙 기반 베이스라인 (규칙 6개)",
+      "Accuracy": 0.8155,
+      "Precision": 0.37524177949709864,
+      "Recall": 0.8083333333333333,
+      "F1-Score": 0.512549537648613,
+      "AUC": 0.8418832859848484,
+      "CV AUC (Train 5-fold)": NaN
+    },
+    {
+      "모델": "Logistic Regression (불균형 처리 없음)",
+      "Accuracy": 0.9205,
+      "Precision": 0.7076923076923077,
+      "Recall": 0.575,
+      "F1-Score": 0.6344827586206897,
+      "AUC": 0.9505089962121213,
+      "CV AUC (Train 5-fold)": 0.9536706432355772
+    },
+    {
+      "모델": "Logistic Regression (SMOTE)",
+      "Accuracy": 0.8845,
+      "Precision": 0.5109489051094891,
+      "Recall": 0.875,
+      "F1-Score": 0.6451612903225806,
+      "AUC": 0.9503882575757576,
+      "CV AUC (Train 5-fold)": 0.953774484511202
+    },
+    {
+      "모델": "Logistic Regression (balanced)",
+      "Accuracy": 0.8735,
+      "Precision": 0.48519362186788156,
+      "Recall": 0.8875,
+      "F1-Score": 0.6273932253313697,
+      "AUC": 0.9505255681818182,
+      "CV AUC (Train 5-fold)": 0.953894797137005
+    },
+    {
+      "모델": "Decision Tree (balanced, 튜닝)",
+      "Accuracy": 0.845,
+      "Precision": 0.42677824267782427,
+      "Recall": 0.85,
+      "F1-Score": 0.5682451253481894,
+      "AUC": 0.9257741477272726,
+      "CV AUC (Train 5-fold)": 0.9359816297440208
+    },
+    {
+      "모델": "Random Forest (balanced, 튜닝)",
+      "Accuracy": 0.873,
+      "Precision": 0.4835680751173709,
+      "Recall": 0.8583333333333333,
+      "F1-Score": 0.6186186186186187,
+      "AUC": 0.9427414772727273,
+      "CV AUC (Train 5-fold)": 0.9479576897335944
+    },
+    {
+      "모델": "HistGradientBoosting (balanced, 튜닝)",
+      "Accuracy": 0.8675,
+      "Precision": 0.47191011235955055,
+      "Recall": 0.875,
+      "F1-Score": 0.6131386861313869,
+      "AUC": 0.9450082859848485,
+      "CV AUC (Train 5-fold)": 0.9515465204928203
+    },
+    {
+      "모델": "참고: Ridge 점수 < Train 하위 15% 점수",
+      "Accuracy": 0.9175,
+      "Precision": 0.6415094339622641,
+      "Recall": 0.7083333333333334,
+      "F1-Score": 0.6732673267326733,
+      "AUC": 0.9501373106060605,
+      "CV AUC (Train 5-fold)": NaN
+    }
+  ],
+  "cv_auc": {
+    "Logistic Regression (불균형 처리 없음)": [
+      0.9536706432355772,
+      0.0078674380766698
+    ],
+    "Logistic Regression (SMOTE)": [
+      0.953774484511202,
+      0.007590870798004873
+    ],
+    "Logistic Regression (balanced)": [
+      0.953894797137005,
+      0.008079816903921733
+    ],
+    "Decision Tree (balanced, 튜닝)": [
+      0.9359816297440208,
+      0.012402706254894402
+    ],
+    "Random Forest (balanced, 튜닝)": [
+      0.9479576897335944,
+      0.0064193066863519116
+    ],
+    "HistGradientBoosting (balanced, 튜닝)": [
+      0.9515465204928203,
+      0.007440692231794496
+    ]
+  },
+  "search": {
+    "Logistic Regression (balanced)": {
+      "combos": 5,
+      "best_params": {
+        "C": 0.01
+      },
+      "seconds": 10.82203197479248
+    },
+    "Decision Tree (balanced, 튜닝)": {
+      "combos": 20,
+      "best_params": {
+        "max_depth": 6,
+        "min_samples_leaf": 30
+      },
+      "seconds": 0.9047379493713379
+    },
+    "Random Forest (balanced, 튜닝)": {
+      "combos": 60,
+      "best_params": {
+        "max_depth": null,
+        "max_features": "sqrt",
+        "min_samples_leaf": 10,
+        "n_estimators": 300
+      },
+      "seconds": 57.981274127960205
+    },
+    "HistGradientBoosting (balanced, 튜닝)": {
+      "combos": 24,
+      "best_params": {
+        "l2_regularization": 0.0,
+        "learning_rate": 0.1,
+        "max_depth": 2,
+        "max_iter": 100
+      },
+      "seconds": 8.737396955490112
+    }
+  },
+  "tree_vs_forest": [
+    {
+      "max_depth": "6",
+      "모델": "트리 1그루",
+      "Train AUC": 0.9603262388482108,
+      "CV AUC": 0.921899085950576,
+      "CV AUC 표준편차": 0.008561277423061491
+    },
+    {
+      "max_depth": "6",
+      "모델": "포레스트 300그루",
+      "Train AUC": 0.9684689145878952,
+      "CV AUC": 0.9470312463269315,
+      "CV AUC 표준편차": 0.006791362958735749
+    },
+    {
+      "max_depth": "None",
+      "모델": "트리 1그루",
+      "Train AUC": 1.0,
+      "CV AUC": 0.7373792931936274,
+      "CV AUC 표준편차": 0.0201737022652905
+    },
+    {
+      "max_depth": "None",
+      "모델": "포레스트 300그루",
+      "Train AUC": 1.0,
+      "CV AUC": 0.9444558126718441,
+      "CV AUC 표준편차": 0.006787164294225141
+    }
+  ],
+  "confusion": {
+    "규칙 기반 베이스라인 (규칙 6개)": [
+      [
+        1437,
+        323
+      ],
+      [
+        46,
+        194
+      ]
+    ],
+    "Logistic Regression (불균형 처리 없음)": [
+      [
+        1703,
+        57
+      ],
+      [
+        102,
+        138
+      ]
+    ],
+    "Logistic Regression (SMOTE)": [
+      [
+        1559,
+        201
+      ],
+      [
+        30,
+        210
+      ]
+    ],
+    "Logistic Regression (balanced)": [
+      [
+        1534,
+        226
+      ],
+      [
+        27,
+        213
+      ]
+    ],
+    "Decision Tree (balanced, 튜닝)": [
+      [
+        1486,
+        274
+      ],
+      [
+        36,
+        204
+      ]
+    ],
+    "Random Forest (balanced, 튜닝)": [
+      [
+        1540,
+        220
+      ],
+      [
+        34,
+        206
+      ]
+    ],
+    "HistGradientBoosting (balanced, 튜닝)": [
+      [
+        1525,
+        235
+      ],
+      [
+        30,
+        210
+      ]
+    ]
+  },
+  "oracle": {
+    "Accuracy": 0.97,
+    "Precision": 0.8,
+    "Recall": 1.0,
+    "F1-Score": 0.8888888888888888,
+    "AUC": 0.9829545454545455
+  },
+  "final_model": "Logistic Regression (balanced)",
+  "speed": {
+    "Logistic Regression (balanced)": {
+      "one_ms": 3.6236640003153298,
+      "batch_2000_ms": 5.8056889993167715
+    },
+    "Decision Tree (balanced, 튜닝)": {
+      "one_ms": 3.5583990002123755,
+      "batch_2000_ms": 3.749097000763868
+    },
+    "Random Forest (balanced, 튜닝)": {
+      "one_ms": 42.02636550053285,
+      "batch_2000_ms": 97.91659399979835
+    },
+    "HistGradientBoosting (balanced, 튜닝)": {
+      "one_ms": 6.16121450002538,
+      "batch_2000_ms": 15.549705000012182
+    }
+  },
+  "importance": [
+    {
+      "변수": "annual_income",
+      "불순도 감소(MDI)": 0.5217836283134712,
+      "순열 중요도(AUC 감소)": 0.22576254734848486,
+      "순열 표준편차": 0.006202224320422254
+    },
+    {
+      "변수": "overdue_count_6m",
+      "불순도 감소(MDI)": 0.25123929021467817,
+      "순열 중요도(AUC 감소)": 0.11297561553030308,
+      "순열 표준편차": 0.0069092307312368486
+    },
+    {
+      "변수": "debt_ratio",
+      "불순도 감소(MDI)": 0.16303977734896782,
+      "순열 중요도(AUC 감소)": 0.06613210227272723,
+      "순열 표준편차": 0.005075973311540652
+    },
+    {
+      "변수": "spending_score",
+      "불순도 감소(MDI)": 0.027527192017851868,
+      "순열 중요도(AUC 감소)": -0.0008984374999999933,
+      "순열 표준편차": 0.00072598233042104
+    },
+    {
+      "변수": "age",
+      "불순도 감소(MDI)": 0.023550068906537498,
+      "순열 중요도(AUC 감소)": 0.0006027462121212191,
+      "순열 표준편차": 0.0008118271576998168
+    },
+    {
+      "변수": "credit_card_count",
+      "불순도 감소(MDI)": 0.012860043198493515,
+      "순열 중요도(AUC 감소)": 0.0010880681818181913,
+      "순열 표준편차": 0.0005013902740080152
+    }
+  ]
+}

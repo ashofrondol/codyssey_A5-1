@@ -1,0 +1,16 @@
+모델: Logistic Regression (balanced) (models/overdue_final.joblib)
+비용 가정: 미탐(FN) 5, 오탐(FP) 1
+
+=== 1. 비용 최소 임계값 (Train OOF로 결정) ===
+Train OOF 비용 최소 임계값: 0.52 (OOF 비용 1286, 임계값 0.5일 때 1297)
+[Test] 임계값 0.5: 비용 361 (FN 27×5 + FP 226×1), Recall 0.8875, Precision 0.4852, F1 0.6274, Accuracy 0.8735
+[Test] 비용 최소 0.52: 비용 360 (FN 29×5 + FP 215×1), Recall 0.8792, Precision 0.4953, F1 0.6336, Accuracy 0.8780
+
+=== 2. 승인/보류/거절 3구간 (임계값은 Train OOF로 결정) ===
+t_low  = 0.43: 이 값 미만은 승인 (Train OOF Recall 0.956 ≥ 0.95)
+t_high = 0.78: 이 값 이상은 거절 (Train OOF Precision 0.704 ≥ 0.7)
+[Test 2,000건에 적용]
+승인:  1473명 ( 73.7%), 그중 실제 연체  16명 (연체율   1.1%)
+보류:   293명 ( 14.6%), 그중 실제 연체  67명 (연체율  22.9%)
+거절:   234명 ( 11.7%), 그중 실제 연체 157명 (연체율  67.1%)
+전체 연체자 240명 중 승인 구간으로 새어 나간 사람: 16명
