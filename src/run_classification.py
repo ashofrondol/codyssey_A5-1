@@ -300,7 +300,8 @@ def main():
     save_fig(fig, "clf_roc_curve.png")
 
     # 그림 3: 특징 중요도
-    fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
+    fig, axes = plt.subplots(1, 2, figsize=(14, 4.5))
+    fig.subplots_adjust(wspace=0.4)
     order = fi.index[::-1]
     axes[0].barh([FEATURE_KO[c] for c in order], fi.loc[order, "불순도 감소(MDI)"], color="#4C72B0")
     axes[0].set_title("Random Forest 불순도 기반 중요도 (Train)")
@@ -313,4 +314,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except FileNotFoundError as e:   # 데이터나 앞 단계 결과가 없을 때: traceback 대신 할 일을 알려 준다
+        raise SystemExit(f"오류: {e}\n저장소 맨 위에서 `uv run python src/run_all.py`로 앞 단계부터 실행하세요.")

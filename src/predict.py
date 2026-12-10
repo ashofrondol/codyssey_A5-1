@@ -15,6 +15,7 @@
 
 import argparse
 import json
+import sys
 
 import joblib
 import numpy as np
@@ -52,15 +53,33 @@ def judge(customers, models=None):
     return out
 
 
+# 옵션별 (자료형, 기본값, 허용 범위, 학습 데이터 범위). 허용 범위 밖은 에러, 학습 범위 밖은 경고.
+OPTIONS = {
+    "age": (int, 40, (0, 120), (20, 69)),
+    "annual_income": (float, 5000.0, (0, None), (1500, 12058)),   # 만원. CSV에도 실수로 저장된다
+    "spending_score": (int, 50, (0, 100), (1, 99)),
+    "debt_ratio": (float, 0.5, (0, 1), (0, 1)),
+    "credit_card_count": (int, 5, (0, None), (1, 9)),
+    "overdue_count_6m": (int, 0, (0, None), (0, 4)),
+}
+
+
 def main():
     ap = argparse.ArgumentParser(description="저장한 모델로 고객 한 명의 대출 판정")
-    defaults = {"age": 40, "annual_income": 5000, "spending_score": 50,
-                "debt_ratio": 0.5, "credit_card_count": 5, "overdue_count_6m": 0}
-    for f, v in defaults.items():
-        ap.add_argument(f"--{f}", type=type(v), default=v)
+    for f, (typ, default, _, _) in OPTIONS.items():
+        ap.add_argument(f"--{f}", type=typ, default=default)
     args = ap.parse_args()
+    for f, (_, _, (lo, hi), (tlo, thi)) in OPTIONS.items():
+        v = getattr(args, f)
+        if v < lo or (hi is not None and v > hi):
+            ap.error(f"--{f} {v}: 가능한 범위는 {lo} 이상" + (f" {hi} 이하" if hi is not None else "") + "입니다")
+        if not tlo <= v <= thi:
+            print(f"경고: --{f} {v}는 학습 데이터 범위({tlo}~{thi}) 밖이라 예측을 믿기 어렵습니다.")
     customer = pd.DataFrame([{f: getattr(args, f) for f in FEATURES}])
-    models = load_models()
+    try:
+        models = load_models()
+    except FileNotFoundError as e:
+        sys.exit(f"오류: 저장한 모델이 없습니다 ({e.filename}).\n먼저 저장소 맨 위에서 `uv run python src/run_all.py`를 실행하세요.")
     res = judge(customer, models).iloc[0]
     pol = models["policy"]
     print("입력:", ", ".join(f"{f}={res[f]:g}" for f in FEATURES))

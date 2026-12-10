@@ -72,7 +72,7 @@ def main():
     recall_at = lambda t: ((oof >= t) & (y_train == 1)).sum() / (y_train == 1).sum()
     prec_at = lambda t: ((oof >= t) & (y_train == 1)).sum() / max((oof >= t).sum(), 1)
     t_low = float(max(t for t in grid if recall_at(t) >= TARGET_RECALL))
-    t_high = float(min(t for t in grid if prec_at(t) >= TARGET_PRECISION and t >= t_low))
+    t_high = float(min((t for t in grid if prec_at(t) >= TARGET_PRECISION and t >= t_low), default=grid[-1]))  # 목표를 못 채우면 가장 높은 후보
     log("=== 2. 승인/보류/거절 3구간 (임계값은 Train OOF로 결정) ===")
     log(f"t_low  = {t_low:.2f}: 이 값 미만은 승인 (Train OOF Recall {recall_at(t_low):.3f} ≥ {TARGET_RECALL})")
     log(f"t_high = {t_high:.2f}: 이 값 이상은 거절 (Train OOF Precision {prec_at(t_high):.3f} ≥ {TARGET_PRECISION})")
@@ -119,10 +119,13 @@ def main():
     ax.set_xlim(0, 1)
     ax.set_xlabel("P(연체)")
     ax.set_title("Train OOF 기준 Precision·Recall과 정책 구간")
-    ax.legend(fontsize=8, loc="center right")
+    ax.legend(fontsize=8, loc="upper left", bbox_to_anchor=(1.02, 1.0))
     ax.grid(alpha=0.3)
     save_fig(fig, "policy_threshold.png")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except FileNotFoundError as e:   # 데이터나 앞 단계 결과가 없을 때: traceback 대신 할 일을 알려 준다
+        raise SystemExit(f"오류: {e}\n저장소 맨 위에서 `uv run python src/run_all.py`로 앞 단계부터 실행하세요.")

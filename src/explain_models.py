@@ -185,7 +185,8 @@ def main():
     colors = ["#55A868" if v >= 0 else "#C44E52" for v in r_contrib[order]]
     ax.barh([KO[i] for i in order], r_contrib[order], color=colors)
     for yy, v in enumerate(r_contrib[order]):
-        ax.text(v, yy, f" {v:+.1f}", va="center", ha="left" if v >= 0 else "right", fontsize=9)
+        ax.annotate(f"{v:+.1f}", (v, yy), xytext=(5 if v >= 0 else -5, 0), textcoords="offset points",
+                    va="center", ha="left" if v >= 0 else "right", fontsize=9)
     ax.axvline(0, color="k", lw=0.8)
     ax.set_title(f"Ridge 회귀: 계수 × 표준화 값\n절편 {r_model.intercept_:.1f} + 합 {r_contrib.sum():+.1f} = 예상 점수 {r_pred:.1f}", fontsize=10)
     ax.set_xlabel("신용 점수에 더해지는 양")
@@ -196,7 +197,8 @@ def main():
     colors = ["#C44E52" if v >= 0 else "#55A868" for v in contrib[order]]
     ax.barh([KO[i] for i in order], contrib[order], color=colors)
     for yy, v in enumerate(contrib[order]):
-        ax.text(v, yy, f" {v:+.2f}", va="center", ha="left" if v >= 0 else "right", fontsize=9)
+        ax.annotate(f"{v:+.2f}", (v, yy), xytext=(5 if v >= 0 else -5, 0), textcoords="offset points",
+                    va="center", ha="left" if v >= 0 else "right", fontsize=9)
     ax.axvline(0, color="k", lw=0.8)
     ax.set_title(f"로지스틱 회귀 1단계: 계수 × 표준화 값\n절편 {lr.intercept_[0]:.2f} + 합 {contrib.sum():+.2f} = z {z:.2f}", fontsize=10)
     ax.set_xlabel("z에 더해지는 양 (+는 연체 쪽)")
@@ -261,4 +263,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except FileNotFoundError as e:   # 데이터나 앞 단계 결과가 없을 때: traceback 대신 할 일을 알려 준다
+        raise SystemExit(f"오류: {e}\n저장소 맨 위에서 `uv run python src/run_all.py`로 앞 단계부터 실행하세요.")

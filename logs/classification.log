@@ -2,13 +2,13 @@ Train 8,000건 (연체 961건), Test 2,000건 (연체 240건)
 입력 변수: ['age', 'annual_income', 'spending_score', 'debt_ratio', 'credit_card_count', 'overdue_count_6m'] (credit_score 제외: is_overdue가 credit_score로 만들어져 정답 누수)
 
 === GridSearchCV (5-fold, scoring=roc_auc, Train에서만) ===
-Logistic Regression (balanced): 조합 5개 × 5 fold, 8.7초
+Logistic Regression (balanced): 조합 5개 × 5 fold, 9.3초
   최적 파라미터 {'C': 0.01}, CV AUC 0.9539 ± 0.0081
-Decision Tree (balanced, 튜닝): 조합 20개 × 5 fold, 0.9초
+Decision Tree (balanced, 튜닝): 조합 20개 × 5 fold, 0.8초
   최적 파라미터 {'max_depth': 6, 'min_samples_leaf': 30}, CV AUC 0.9360 ± 0.0124
-Random Forest (balanced, 튜닝): 조합 60개 × 5 fold, 54.6초
+Random Forest (balanced, 튜닝): 조합 60개 × 5 fold, 56.9초
   최적 파라미터 {'max_depth': None, 'max_features': 'sqrt', 'min_samples_leaf': 10, 'n_estimators': 300}, CV AUC 0.9480 ± 0.0064
-HistGradientBoosting (balanced, 튜닝): 조합 24개 × 5 fold, 12.2초
+HistGradientBoosting (balanced, 튜닝): 조합 24개 × 5 fold, 129.3초
   최적 파라미터 {'l2_regularization': 0.0, 'learning_rate': 0.1, 'max_depth': 2, 'max_iter': 100}, CV AUC 0.9515 ± 0.0074
 
 === 같은 깊이 제한에서 단일 트리 vs 랜덤 포레스트 (5-fold CV AUC) ===
@@ -62,10 +62,10 @@ HistGradientBoosting (balanced, 튜닝) vs 베이스라인: F1 0.5125 → 0.6131
 확률 범위: 최종 모델 0.0000 ~ 0.9994
 
 === 예측 속도 (이 컴퓨터 기준, 학습 제외, CPU 스레드 1개로 고정) ===
-Logistic Regression (balanced)           1명    3.24 ms, 2,000명      3.5 ms
-Decision Tree (balanced, 튜닝)             1명    3.71 ms, 2,000명      4.3 ms
-Random Forest (balanced, 튜닝)             1명   42.47 ms, 2,000명    155.7 ms
-HistGradientBoosting (balanced, 튜닝)      1명   11.73 ms, 2,000명     21.1 ms
+Logistic Regression (balanced)           1명   11.66 ms, 2,000명      9.7 ms
+Decision Tree (balanced, 튜닝)             1명   18.01 ms, 2,000명     40.8 ms
+Random Forest (balanced, 튜닝)             1명  162.25 ms, 2,000명    872.7 ms
+HistGradientBoosting (balanced, 튜닝)      1명   28.05 ms, 2,000명     55.6 ms
 
 === Random Forest 특징 중요도 ===
 | 변수 | 불순도 감소(MDI) | 순열 중요도(AUC 감소) | 순열 표준편차 |

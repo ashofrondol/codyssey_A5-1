@@ -3,21 +3,22 @@
 1. 직접 만든 FinanceFeatureEngineer vs Scikit-learn 내장 변환기(FunctionTransformer)로 같은 일을 했을 때
 2. Pipeline이 fit/transform 때 실제로 하는 일: 기록용 변환기를 끼워 교차검증 중 호출 순서와 행 수를 센다
 3. 같은 데이터에서 부스팅/배깅 구현 비교: sklearn GradientBoosting(정확 분할), HistGradientBoosting(히스토그램),
-   XGBoost, LightGBM, sklearn RandomForest — 학습 시간, 예측 시간, Test AUC, 빈 값(NaN) 처리
-   (XGBoost와 LightGBM은 이 저장소의 의존성이 아니다. 설치되어 있지 않으면 그 줄만 건너뛴다)
+   XGBoost, sklearn RandomForest — 학습 시간, 예측 시간, Test AUC, 빈 값(NaN) 처리
+   (XGBoost는 명세의 선택 허용 라이브러리라 requirements.txt에 버전을 적었다. 핵심 파이프라인에서는 쓰지 않고
+    이 비교 실험에서만 쓴다. 설치되어 있지 않으면 그 줄만 건너뛴다)
 
 기존 결과(logs/classification.log 등)는 바꾸지 않는다. 이 스크립트는 자기 로그만 쓴다.
 
 실행 (저장소 맨 위에서):
-    uv run python src/compare_frameworks.py                                                   # sklearn만
-    uv run --with xgboost==2.1.4 --with lightgbm==4.7.0 python src/compare_frameworks.py      # 4개 모두
+    uv run --extra compare python src/compare_frameworks.py   # XGBoost 포함 (pip: requirements.txt에 이미 포함)
+    uv run python src/compare_frameworks.py                   # XGBoost 없이 sklearn만
 → logs/compare_frameworks.log, results/compare_frameworks.json
 """
 
 import os
 import sys
 
-# macOS에서 XGBoost/LightGBM은 OpenMP(libomp)가 필요하다. Homebrew libomp가 없으면
+# macOS에서 XGBoost는 OpenMP(libomp)가 필요하다. Homebrew libomp가 없으면
 # scikit-learn 휠에 들어 있는 libomp를 쓰도록 한 번만 다시 실행한다.
 if sys.platform == "darwin" and "A51_OMP" not in os.environ:
     import sklearn
@@ -150,20 +151,11 @@ def main():
             scale_pos_weight=neg / pos, random_state=SEED, n_jobs=1)
     except Exception as e:  # noqa: BLE001
         log(f"XGBoost 없음 ({type(e).__name__}) → 건너뜀")
-    try:
-        import lightgbm as lgb
-
-        versions["lightgbm"] = lgb.__version__
-        models["LightGBM"] = lgb.LGBMClassifier(
-            n_estimators=100, max_depth=2, num_leaves=4, learning_rate=0.1, class_weight="balanced",
-            random_state=SEED, n_jobs=1, verbose=-1)
-    except Exception as e:  # noqa: BLE001
-        log(f"LightGBM 없음 ({type(e).__name__}) → 건너뜀")
     import sklearn
 
     versions["scikit-learn"] = sklearn.__version__
     log(f"버전: {versions}")
-    log("부스팅 4종은 같은 설정(트리 100개, 깊이 2, learning_rate 0.1)이다. GradientBoosting만 class_weight 옵션이 없어 불균형 처리 없이 학습했다(AUC는 순위라 영향이 작다).")
+    log("부스팅 3종은 같은 설정(트리 100개, 깊이 2, learning_rate 0.1)이다. GradientBoosting만 class_weight 옵션이 없어 불균형 처리 없이 학습했다(AUC는 순위라 영향이 작다).")
 
     # 빈 값 처리 확인용: Test 복사본의 5%를 NaN으로
     rng = np.random.default_rng(SEED)
@@ -197,4 +189,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except FileNotFoundError as e:   # 데이터나 앞 단계 결과가 없을 때: traceback 대신 할 일을 알려 준다
+        raise SystemExit(f"오류: {e}\n저장소 맨 위에서 `uv run python src/run_all.py`로 앞 단계부터 실행하세요.")
