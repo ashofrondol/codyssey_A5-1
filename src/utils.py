@@ -8,8 +8,9 @@ from matplotlib.ticker import FuncFormatter
 
 from config import FIG_DIR, LOG_DIR
 
-# 한글 글꼴. 마이너스 기호는 일반 하이픈으로 그려 글자가 깨지지 않게 한다.
-plt.rcParams["font.family"] = "AppleGothic"
+# 영문·숫자·기호(<, [ ] 등)는 Arial, 한글은 AppleGothic으로 그린다(글자마다 앞 글꼴에 없으면 다음 글꼴).
+# AppleGothic만 쓰면 <=, [ ]가 〈=, 〔 〕처럼 보인다. 마이너스 기호는 일반 하이픈으로 그려 깨지지 않게 한다.
+plt.rcParams["font.family"] = ["Arial", "AppleGothic"]
 plt.rcParams["axes.unicode_minus"] = False
 
 
@@ -19,15 +20,18 @@ class Logger:
     def __init__(self, name):
         LOG_DIR.mkdir(exist_ok=True)
         self.path = LOG_DIR / name
-        self.f = open(self.path, "w", encoding="utf-8")
+        self.f = None   # 첫 줄을 쓸 때 연다: 시작하자마자 실패하면 이전 로그가 지워지지 않는다
 
     def __call__(self, msg=""):
         print(msg, flush=True)
+        if self.f is None:
+            self.f = open(self.path, "w", encoding="utf-8")
         self.f.write(str(msg) + "\n")
         self.f.flush()
 
     def close(self):
-        self.f.close()
+        if self.f is not None:
+            self.f.close()
 
 
 def plain_number(x, _pos=None):

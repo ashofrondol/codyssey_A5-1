@@ -117,20 +117,26 @@ def main():
                    "best": best}, f, ensure_ascii=False, indent=2, default=float)
 
     # 그림 1: 계수 경로
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5), sharey=True)
-    for ax, name in zip(axes, ["Ridge", "Lasso"]):
+    # 위: 전체 눈금, 아래: 0 근처 확대(나이·소비 점수·카드 수의 계수 ±0.2가 0이 되는 모습)
+    fig, axes = plt.subplots(2, 2, figsize=(14, 9), sharex=True)
+    for col, name in enumerate(["Ridge", "Lasso"]):
         arr = np.array(coefs[name])
-        for j, f in enumerate(FEATURES):
-            ax.plot(ALPHAS, arr[:, j], marker="o", label=FEATURE_KO[f])
-        ax.set_xscale("log")
-        ax.xaxis.set_major_formatter(PLAIN_FORMATTER)
-        ax.set_xticks(ALPHAS)
-        ax.axhline(0, color="k", lw=0.8)
-        ax.set_xlabel("Alpha (규제 강도, 로그 눈금)")
-        ax.set_title(f"{name} ({'L2' if name == 'Ridge' else 'L1'}) 계수 변화")
-        ax.grid(alpha=0.3)
-    axes[0].set_ylabel("계수 (표준화한 변수 1 표준편차당 점수)")
-    axes[1].legend(loc="center left", bbox_to_anchor=(1.02, 0.5), fontsize=9)
+        for row in range(2):
+            ax = axes[row, col]
+            for j, f in enumerate(FEATURES):
+                ax.plot(ALPHAS, arr[:, j], marker="o", label=FEATURE_KO[f])
+            ax.set_xscale("log")
+            ax.xaxis.set_major_formatter(PLAIN_FORMATTER)
+            ax.set_xticks(ALPHAS)
+            ax.axhline(0, color="k", lw=0.8)
+            ax.grid(alpha=0.3)
+        axes[0, col].set_title(f"{name} ({'L2' if name == 'Ridge' else 'L1'}) 계수 변화")
+        axes[1, col].set_ylim(-0.35, 0.35)
+        axes[1, col].set_title(f"{name}: 0 근처 확대 (-0.35 ~ 0.35)")
+        axes[1, col].set_xlabel("Alpha (규제 강도, 로그 눈금)")
+    axes[0, 0].set_ylabel("계수 (표준화한 변수 1 표준편차당 점수)")
+    axes[1, 0].set_ylabel("계수 (확대)")
+    axes[0, 1].legend(loc="center left", bbox_to_anchor=(1.02, 0.5), fontsize=9)
     save_fig(fig, "regression_coef_path.png")
 
     # 그림 1-2: Alpha를 1,000,000까지 넓혀 본 계수 경로 (Ridge가 언제 줄어드는지 보이려고)
@@ -179,4 +185,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except FileNotFoundError as e:   # 데이터나 앞 단계 결과가 없을 때: traceback 대신 할 일을 알려 준다
+        raise SystemExit(f"오류: {e}\n저장소 맨 위에서 `uv run python src/run_all.py`로 앞 단계부터 실행하세요.")

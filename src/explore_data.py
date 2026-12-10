@@ -85,12 +85,12 @@ def main():
     bins = np.arange(50, 700, 10)
     ax.hist(df.loc[df[CLF_TARGET] == 0, REG_TARGET], bins=bins, alpha=0.7, label="정상 (0)", color="#4C72B0")
     ax.hist(df.loc[df[CLF_TARGET] == 1, REG_TARGET], bins=bins, alpha=0.8, label="연체 (1)", color="#C44E52")
-    ax.axvline(threshold, color="k", ls="--", lw=1)
-    ax.text(threshold + 5, ax.get_ylim()[1] * 0.9, f"하위 15% 기준\n{threshold:.0f}점", fontsize=9)
+    ax.axvline(threshold, color="k", ls="--", lw=1, label=f"하위 15% 기준 {threshold:.0f}점")
     ax.set_xlabel("credit_score")
     ax.set_ylabel("고객 수")
     ax.set_title("신용 점수 분포와 연체 여부")
-    ax.legend()
+    ax.set_ylim(0, ax.get_ylim()[1] * 1.3)   # 범례 자리
+    ax.legend(loc="upper right", fontsize=8)
 
     ax = axes[2]
     y = np.arange(len(FEATURES))
@@ -99,9 +99,12 @@ def main():
     ax.set_yticks(y, [FEATURE_KO[c] for c in FEATURES])
     ax.axvline(0, color="k", lw=0.8)
     ax.set_title("변수와 타겟의 상관계수")
-    ax.legend(fontsize=8, loc="lower left")
+    ax.legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.08), ncol=2)
     save_fig(fig, "data_overview.png")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except FileNotFoundError as e:   # 데이터나 앞 단계 결과가 없을 때: traceback 대신 할 일을 알려 준다
+        raise SystemExit(f"오류: {e}\n저장소 맨 위에서 `uv run python src/run_all.py`로 앞 단계부터 실행하세요.")

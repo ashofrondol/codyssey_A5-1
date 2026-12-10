@@ -12,5 +12,11 @@ dependencies = [
     "joblib>=1.4",
 ]
 
+[project.optional-dependencies]
+# 비교 실험(src/compare_frameworks.py)에서만 쓴다. 핵심 파이프라인은 쓰지 않는다.
+# 명세의 선택 허용 라이브러리이며, 사용 시 버전을 명시하라는 조건에 따라 고정한다.
+# 3.x는 macOS에서 scikit-learn이 가진 libomp와 맞지 않아 2.1.4로 고정했다.
+compare = ["xgboost==2.1.4"]
+
 [tool.uv]
 package = false
