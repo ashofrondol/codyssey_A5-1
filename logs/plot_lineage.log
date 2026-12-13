@@ -1,0 +1,24 @@
+[이 과제] if-else 규칙 6개 (사람이 정한 기준) = 베이스라인
+[그 밖] Durand 1941 판별함수로 좋은/ 나쁜 대출 구분
+[이 과제] Cox 1958 로지스틱 회귀 = 최종 모델
+[이 과제] Hoerl & Kennard 1970 Ridge
+[이 과제] Tibshirani 1996 Lasso
+[비교 연구] Lessmann 외 2015 신용평가 분류기 41개 비교
+[이 과제] Breiman 외 1984 CART 결정 트리
+[그 밖] Breiman 1996 배깅
+[이 과제] Breiman 2001 Random Forest
+[이 과제] Friedman 2001 그래디언트 부스팅
+[이 과제] Chen & Guestrin 2016 XGBoost (비교 실험)
+[이 과제] Ke 외 2017 LightGBM (HGB가 이 방식)
+[그 밖] Prokhorenkova 외 2018 CatBoost
+[이 과제] Kohavi 1995 층화 k-fold CV
+[이 과제] Elkan 2001 비용 기준 임계값
+[이 과제] Chawla 외 2002 SMOTE
+[이 과제] Fawcett 2006 ROC·AUC
+[그 밖] Strobl 외 2007 트리 중요도 치우침
+[그 밖] Arik & Pfister 2019 TabNet
+[그 밖] Gorishniy 외 2021 FT-Transformer
+[비교 연구] Shwartz-Ziv & Armon 2021
+[비교 연구] Grinsztajn 외 2022 트리가 여전히 강함
+[그 밖] Hollmann 외 2023 TabPFN
+저장: credit_lineage.png

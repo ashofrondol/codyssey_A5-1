@@ -17,6 +17,8 @@
 - [실제 프레임워크와 비교](#실제-프레임워크와-비교)
 - [핵심 개념](#핵심-개념)
 - [관련 논문](#관련-논문)
+- [신용 평가와 표 데이터 분류의 계보](#신용-평가와-표-데이터-분류의-계보-이-과제의-방법은-어디쯤인가)
+- [이 과제의 한계와 후속·현대 방법](#이-과제의-한계와-후속현대-방법)
 - [설치 방법](#설치-방법)
 - [실행 방법](#실행-방법)
 - [프로젝트 구조와 흐름](#프로젝트-구조와-흐름)
@@ -474,7 +476,7 @@ Pipeline 없이 `StandardScaler().fit(X_train 전체)` 뒤에 교차검증을 �
 - 로지스틱 회귀는 **입력 6개, 출력 1개, 시그모이드를 쓰는 신경망 뉴런 하나**와 같은 식이다(z = w·x + b, P = σ(z)).
 - 차이는 학습 방법이다. Scikit-learn `LogisticRegression`은 데이터 8,000건 전체를 한 번에 보고 lbfgs라는 최적화 방법으로 정답에 가까운 계수를 바로 찾는다.
 - PyTorch로 만들면 손실 함수, 미니배치 반복, 학습률, 에폭을 직접 정하고, 기울기는 autograd가 계산한다. 층을 여러 개 쌓을 수 있고 GPU를 쓸 수 있다.
-- 이 데이터(표 형태, 1만 건, 선형 관계)에서는 층을 쌓아도 얻을 것이 거의 없다. 로지스틱 회귀가 이미 가장 높은 AUC였다. 딥러닝은 이미지·문장처럼 사람이 변수를 정하기 어려운 데이터에서 강하다. 표 데이터에서는 지금도 트리 앙상블(XGBoost, LightGBM)과 선형 모델이 흔히 쓰인다.
+- 이 데이터(표 형태, 1만 건, 선형 관계)에서는 층을 쌓아도 얻을 것이 거의 없다. 로지스틱 회귀가 이미 가장 높은 AUC였다. 딥러닝은 이미지·문장처럼 사람이 변수를 정하기 어려운 데이터에서 강하다. 표 데이터에서는 지금도 트리 앙상블(XGBoost, LightGBM)과 선형 모델이 흔히 쓰인다. 같은 조건으로 다시 비교한 연구(Grinsztajn 외 2022, Shwartz-Ziv & Armon 2022)의 숫자는 [신용 평가와 표 데이터 분류의 계보](#신용-평가와-표-데이터-분류의-계보-이-과제의-방법은-어디쯤인가)에 있다.
 
 ## 핵심 개념
 
@@ -506,13 +508,38 @@ Pipeline 없이 `StandardScaler().fit(X_train 전체)` 뒤에 교차검증을 �
 
 ## 관련 논문
 
-이 과제에서 쓴 방법이 처음 제안된 논문이다. 인용문은 원문 PDF에서 직접 확인한 문장만 짧게 옮겼다. 원문을 직접 확인하지 못한 논문은 인용 없이 요약만 적었다.
+이 과제에서 쓴 방법이 처음 제안된 논문이다. 인용문은 원문 PDF에서 직접 확인한 문장만 짧게 옮겼다. 원문을 직접 확인하지 못한 논문은 인용 없이 요약만 적었다. 이 방법들이 신용 평가의 긴 흐름에서 어디쯤인지는 다음 절 [신용 평가와 표 데이터 분류의 계보](#신용-평가와-표-데이터-분류의-계보-이-과제의-방법은-어디쯤인가)에 있다.
+
+| 방법 | 코드 위치 | 원 논문 | 원문 확인 |
+|---|---|---|---|
+| Ridge 회귀 | `Ridge` ([src/run_regression.py](src/run_regression.py)), 로지스틱 회귀의 L2 벌점(C) | Hoerl & Kennard 1970 | 확인 (초록, 0절) |
+| Lasso | `Lasso` ([src/run_regression.py](src/run_regression.py)) | Tibshirani 1996 | 확인 |
+| 로지스틱 회귀 | `LogisticRegression` ([src/run_classification.py](src/run_classification.py)) | Cox 1958 | 못 함 (요약만) |
+| 결정 트리 | `DecisionTreeClassifier` | Breiman 외 1984 (CART, 책) | 못 함 (요약만) |
+| 배깅 | Random Forest 안의 복원 추출 | Breiman 1996 | 확인 |
+| Random Forest | `RandomForestClassifier` | Breiman 2001 | 확인 |
+| 그래디언트 부스팅 | `HistGradientBoostingClassifier`, `GradientBoostingClassifier`([src/compare_frameworks.py](src/compare_frameworks.py)) | Friedman 2001 | 확인 (초록, 4.1절, 5절) |
+| 히스토그램 분할 | `HistGradientBoostingClassifier` | Ke 외 2017 (LightGBM) | 확인 |
+| XGBoost (비교 실험만) | `xgboost.XGBClassifier` ([src/compare_frameworks.py](src/compare_frameworks.py)) | Chen & Guestrin 2016 | 확인 |
+| SMOTE | `imblearn.over_sampling.SMOTE` | Chawla 외 2002 | 확인 |
+| 층화 k-fold 교차 검증 | `StratifiedKFold(5)` ([src/data.py](src/data.py)) | Kohavi 1995 | 확인 |
+| ROC, AUC | `roc_auc_score`, `roc_curve` | Fawcett 2006 | 확인 |
+| 비용 기준 임계값, 다시 가중하기 | `COST_FN`, `COST_FP` ([src/run_policy.py](src/run_policy.py)), `class_weight` | Elkan 2001 | 확인 |
+| 순열 중요도 | `permutation_importance` ([src/run_classification.py](src/run_classification.py)) | Breiman 2001, 10절 | 확인 |
+| 불순도 중요도(MDI)의 치우침 | `feature_importances_` | Strobl 외 2007 | 초록만 확인 (PMC 전문 페이지) |
+| 규칙 기반 베이스라인 | `rule_based_predict` ([src/baseline.py](src/baseline.py)) | 특정 원 논문 없음 (실무의 전문가 규칙). 흐름은 [계보 절](#신용-평가와-표-데이터-분류의-계보-이-과제의-방법은-어디쯤인가) | - |
+| 표준화, 결측 대치, 원-핫, Pipeline | `StandardScaler`, `SimpleImputer`, `OneHotEncoder`, `Pipeline` | 원 논문 없음. [scikit-learn 문서](https://scikit-learn.org/stable/modules/compose.html) | - |
 
 ### Ridge 회귀 (1970)
 
-A. E. Hoerl, R. W. Kennard, "Ridge Regression: Biased Estimation for Nonorthogonal Problems", *Technometrics* 12(1), 1970. [doi:10.1080/00401706.1970.10488634](https://doi.org/10.1080/00401706.1970.10488634)
+A. E. Hoerl, R. W. Kennard, "Ridge Regression: Biased Estimation for Nonorthogonal Problems", *Technometrics* 12(1), pp. 55–67, 1970. [doi:10.1080/00401706.1970.10488634](https://doi.org/10.1080/00401706.1970.10488634) · [확인한 사본 (CMU Technometrics 보관본)](https://www.stat.cmu.edu/technometrics/70-79/VOL-12-01/v1201055.pdf)
 
-- 요약(원문 미확인이라 인용하지 않음): 변수끼리 비슷해 최소제곱 계수가 크게 흔들릴 때, XᵀX의 대각선에 작은 양수 k를 더해 풀자고 제안했다. 추정값은 조금 치우치지만(편향) 흔들림이 줄어 전체 오차가 작아질 수 있다.
+> "Proposed is an estimation procedure based on adding small positive quantities to the diagonal of X'X." (p.55, 초록)
+
+> "This estimation procedure is a good one if X'X, when in the form of a correlation matrix, is nearly a unit matrix." (p.55, 0절. 앞의 "This estimation procedure"는 보통의 최소제곱을 가리킨다)
+
+- 풀이: 변수끼리 비슷해(상관이 커서) 최소제곱 계수가 크게 흔들릴 때, XᵀX의 대각선에 작은 양수 k를 더해 풀자고 제안했다. 추정값은 조금 치우치지만(편향) 흔들림이 줄어 전체 오차가 작아질 수 있다. 거꾸로, 상관 행렬이 단위 행렬(대각선 1, 나머지 0)에 가까우면 보통의 최소제곱으로 충분하다는 것이 두 번째 문장이다.
+- 이 과제의 데이터가 바로 그 "충분한" 경우다. 특성끼리 상관의 절댓값이 최대 0.031이라([데이터셋](#데이터셋)) 상관 행렬이 거의 단위 행렬이다. 그래서 Ridge가 고칠 흔들림이 처음부터 없었고, Alpha 0.01~10의 CV RMSE가 모두 29.584로 같았다.
 - 이 과제와 연결: 표준화한 변수가 서로 거의 독립이라, Ridge는 큰 계수를 거의 n/(n + α) 배로 줄인다. n = 8,000이라 α = 1,000에서 연 소득 58.01 × 8,000/9,000 = 51.56(로그 51.57), α = 10,000에서 25.8이다([신용 점수 예측 (회귀)](#신용-점수-예측-회귀)).
 
 ### Lasso (1996)
@@ -557,9 +584,15 @@ L. Breiman, "Random Forests", *Machine Learning* 45, 2001. [doi:10.1023/A:101093
 
 ### 그래디언트 부스팅 (2001)
 
-J. H. Friedman, "Greedy Function Approximation: A Gradient Boosting Machine", *Annals of Statistics* 29(5), 2001. [doi:10.1214/aos/1013203451](https://doi.org/10.1214/aos/1013203451)
+J. H. Friedman, "Greedy Function Approximation: A Gradient Boosting Machine", *Annals of Statistics* 29(5), pp. 1189–1232, 2001. [doi:10.1214/aos/1013203451](https://doi.org/10.1214/aos/1013203451) (Project Euclid 공개본)
 
-- 요약(원문 PDF를 열지 못해 인용하지 않음): 함수를 찾는 문제를 "함수 공간에서의 경사 하강"으로 보았다. 지금까지의 예측에서 손실이 가장 빨리 줄어드는 방향(음의 기울기, 제곱 오차라면 잔차)을 새 트리로 맞추고, 그 트리를 작은 비율(학습률)만큼 더하기를 반복한다.
+> "Function estimation/approximation is viewed from the perspective of numerical optimization in function space, rather than parameter space." (p.1189, 초록)
+
+> "gradient boosting on squared-error loss produces the usual stagewise approach of iteratively fitting the current residuals." (p.1194, 4.1절)
+
+> "Each update is simply scaled by the value of the "learning rate" parameter ν." (p.1203, 5절)
+
+- 풀이: 함수를 찾는 문제를 "함수 공간에서의 경사 하강"으로 보았다. 지금까지의 예측에서 손실이 가장 빨리 줄어드는 방향(음의 기울기)을 새 트리로 맞춘다. 제곱 오차라면 그 방향이 바로 잔차(정답 − 지금 예측)라서, "남은 오차를 다음 트리가 맞히기"가 된다. 새 트리는 학습률 ν만큼만 줄여서 더한다. 같은 5절에서 ν를 줄이면 필요한 트리 수가 늘어난다고 적었다(둘을 함께 정해야 한다).
 - 이 과제와 연결: 깊이 2 트리 100개, 학습률 0.1. 고객 3220의 확률이 0.537 → 0.661 → 0.827 → 0.871로, Test log loss가 0.654 → 0.297로 차례로 고쳐졌다.
 
 ### 히스토그램 방식 부스팅 (LightGBM, 2017)
@@ -611,6 +644,165 @@ D. R. Cox, "The Regression Analysis of Binary Sequences", *JRSS-B* 20(2), 1958. 
 - 요약(원문 미확인이라 인용하지 않음): 결과가 0/1인 자료에서, 성공 확률의 로그 오즈 log(P / (1 − P))를 설명 변수의 선형식으로 놓고 계수를 추정하는 방법을 정리했다. 로지스틱 회귀의 대표적인 출발점으로 꼽힌다.
 - 이 과제와 연결: 최종 모델은 log(P / (1 − P)) = z = 절편 + 계수 × 표준화 값이다. 고객 3220은 z = 1.99라 오즈가 e^1.99 ≈ 7.3, 확률은 7.3 / 8.3 ≈ 0.880이다.
 
+### XGBoost (2016, 비교 실험에서만 사용)
+
+T. Chen, C. Guestrin, "XGBoost: A Scalable Tree Boosting System", *KDD* 2016. [arXiv:1603.02754](https://arxiv.org/abs/1603.02754)
+
+> "We propose a novel sparsity-aware algorithm for sparse data and weighted quantile sketch for approximate tree learning." (Abstract)
+
+> "An example will be classified into the default direction when the feature needed for the split is missing." (그림 4 설명, 3.4절)
+
+- 풀이: 그래디언트 부스팅(Friedman 2001)을 크게, 빠르게 돌리도록 만든 시스템이다. 빈 값이 있는 고객은 학습 때 정해 둔 "기본 방향"으로 보낸다. 값을 전부 정렬하지 않고 후보 경계 몇 개만 시험하는 근사 방법도 넣었다. 같은 논문 1절은 2015년 Kaggle 우승 풀이 29개 중 17개가 XGBoost를 썼다고 적었다.
+- 이 과제와 연결: [실제 프레임워크와 비교](#4-scikit-learn의-트리-앙상블-vs-xgboost)에서 XGBoost 2.1.4는 학습 0.049초로 가장 빨랐고, 빈 값(NaN)을 넣어도 그대로 학습·예측했다. 이것이 위 두 문장의 "기본 방향"과 "근사 분할"이다. Test AUC(0.9453)는 sklearn 부스팅 둘(0.9463, 0.9450)과 사실상 같았다.
+
+### 비용 기준 결정 (Elkan 2001)
+
+C. Elkan, "The Foundations of Cost-Sensitive Learning", *IJCAI* 2001. [저자 PDF](https://cseweb.ucsd.edu/~elkan/rescale.pdf)
+
+> "it can be rational not to approve a large credit card transaction even if the transaction is most likely legitimate." (1절)
+
+> "the recommended way of applying one of these methods in a domain with differing misclassification costs is to learn a classifier from the training set as given, and then to compute optimal decisions explicitly using the probability estimates given by the classifier." (Abstract)
+
+- 풀이: 틀림의 비용이 다르면 "확률 0.5"가 아니라 "기대 비용이 작은 쪽"으로 판정해야 한다. 정답일 때 비용이 0이면, 연체 확률 p가 오탐 비용 ÷ (오탐 비용 + 미탐 비용)보다 크면 거절하는 것이 이득이다. 이 논문의 정리 1은 반대로, 학습 데이터에서 정상 고객의 수(또는 가중치)를 바꾸면 임계값 0.5가 다른 임계값과 같아진다는 공식을 준다. `class_weight`가 바로 이 "가중치 바꾸기"다.
+- 이 과제의 숫자로 계산(손 계산, 로그에는 없음):
+  1. 미탐 5, 오탐 1이면 이론적인 임계값은 1 ÷ (1 + 5) = 0.167이다. 이것은 **가중치 없이 학습한 정확한 확률** 기준이다.
+  2. `class_weight='balanced'`는 정상 고객에 0.568, 연체 고객에 4.162의 가중치를 준다. 정상 쪽 상대 가중치는 0.568 ÷ 4.162 ≈ 0.137이고, 그만큼 오즈(P ÷ (1 − P))가 1 ÷ 0.137 ≈ 7.3배 커진다.
+  3. 그래서 0.167(오즈 0.2)은 balanced 모델에서 오즈 0.2 × 7.3 ≈ 1.46, 확률 약 0.59에 해당한다.
+  4. 실제로 Train OOF 비용으로 찾은 임계값은 0.52였다([logs/policy.log](logs/policy.log)). 0.59와 다른 것은 확률이 완벽하지 않고(규제 C = 0.01), 비용 곡선이 바닥 근처에서 평평하기 때문으로 보인다(OOF 비용: 0.50에서 1297, 0.52에서 1286). 이 저장소는 Elkan의 권고처럼 공식 대신 **데이터(OOF)로 임계값을 찾았다**.
+
+### 특징 중요도: 순열 중요도와 불순도 중요도의 치우침
+
+L. Breiman, "Random Forests", *Machine Learning* 45, 2001, 10절. [저자 PDF](https://www.stat.berkeley.edu/~breiman/randomforest2001.pdf)
+
+> "After each tree is constructed, the values of the mth variable in the out-of-bag examples are randomly permuted and the out-of-bag data is run down the corresponding tree." (10절, p.18)
+
+C. Strobl, A.-L. Boulesteix, A. Zeileis, T. Hothorn, "Bias in random forest variable importance measures: Illustrations, sources and a solution", *BMC Bioinformatics* 8:25, 2007. [doi:10.1186/1471-2105-8-25](https://doi.org/10.1186/1471-2105-8-25) · [PMC 전문](https://pmc.ncbi.nlm.nih.gov/articles/PMC1796903/)
+
+> "the results are misleading because suboptimal predictor variables may be artificially preferred in variable selection." (Abstract, Results. PMC 페이지에서 초록만 확인)
+
+- 풀이: 순열 중요도는 "한 변수의 값만 고객끼리 섞었을 때 성능이 얼마나 떨어지나"다. Breiman은 학습에 안 쓴(OOF) 데이터로 쟀고, 이 저장소는 Test로 쟀다. 불순도 중요도(MDI)는 학습 중에 그 변수로 나눌 때 불순도가 줄어든 양의 합이라, 나눌 자리가 많은 변수가 우연히 더 자주 뽑혀 점수를 얻을 수 있다. Strobl 외는 이 치우침을 시뮬레이션으로 보였다.
+- 이 과제와 연결: 생성 공식에 없는 세 변수의 순열 중요도는 모두 0에 가깝지만(−0.0009~0.0011), MDI는 서로 값이 다른 경우의 수 순서대로 컸다. 소비 점수(1~99, 99가지) 0.0275 > 나이(20~69, 50가지) 0.0236 > 카드 수(1~9, 9가지) 0.0129. 그래서 [해석 3줄 요약](#앙상블과-특징-중요도)은 순열 중요도를 근거로 삼았다.
+
+## 신용 평가와 표 데이터 분류의 계보: 이 과제의 방법은 어디쯤인가
+
+> **이 절에서 알 수 있는 것**: "이 고객에게 돈을 빌려줘도 될까?"라는 문제를 예전에는 어떻게 풀었고(사람의 규칙 → 통계 공식 → 트리·앙상블 → 딥러닝), 이 과제가 쓰는 방법이 그 흐름의 어디에 있는지, 그리고 공개 비교 연구의 숫자가 이 과제의 결과(로지스틱 회귀가 1등)와 어떻게 이어지는지.
+
+![신용 평가와 표 데이터 분류의 계보](figures/credit_lineage.png)
+
+*그림: 가로 위치는 발표 순서다(연도에 비례하지 않음). 정확한 연도는 상자 안 숫자를 본다. 빨간 테두리 + 굵은 글씨가 이 과제가 쓰는 기술, 파란 상자는 여러 방법을 같은 데이터로 비교한 연구다. 실선은 앞 방법을 직접 고치거나 넓힌 관계, 점선은 생각을 물려받거나 비교한 관계다. 대표적인 연결만 그렸다. 그림은 `uv run python src/plot_lineage.py`로 다시 만든다(데이터·학습 없이 그림만 그린다).*
+
+**이 과제는 계보의 거의 모든 갈래를 한 번씩 밟는다.** 베이스라인(①)은 가장 오래된 방식인 사람의 규칙이고, 최종 모델(②)은 신용 평가에서 지금도 가장 널리 쓰이는 로지스틱 회귀다. 비교 모델(③)은 1984~2017년의 트리·앙상블이고, 불균형·임계값 처리(④)는 2000년대 초 연구다. ⑤의 표 데이터 딥러닝은 쓰지 않았다. 그 이유가 ⑤의 비교 연구에 있다. 각 방법의 원문 인용은 [관련 논문](#관련-논문)에 있으므로 여기서는 계보에만 필요한 논문을 더한다.
+
+### 1. 갈래마다 무엇이 바뀌었나
+
+**① 전문가 규칙: 사람이 기준을 정한다**
+- 심사역이 경험으로 "소득 2,500만원 미만이면 거절" 같은 기준을 정한다. 이유를 설명하기 쉽고 데이터가 없어도 만들 수 있다.
+- 약점은 기준이 맞는지 데이터로 확인하지 않는다는 것이다. 이 과제의 R6(카드 8장 이상 + 소비 점수 80 초과)은 81명을 거절해 1명만 맞혔다([규칙별 기여](#성능-비교-리포트-베이스라인-vs-머신러닝)). 규칙 6개 전체도 정상 고객 323명을 거절했다.
+
+**② 통계 스코어카드: 과거 대출 기록으로 점수 공식을 만든다**
+- Durand(1941, 미국 NBER 보고서)는 좋은 대출과 나쁜 대출 표본에 판별함수(변수의 가중합으로 두 집단을 가르는 공식)를 적용했다. 사람이 정하던 기준을 **데이터로 계산한 가중치**로 바꾼 것이다. (원문 확인 못 함. NBER 목차에서 부록 제목 "Application of the Method of Discriminant Functions to the Good- and Bad-Loan Samples"만 확인)
+- 그 뒤 0/1 결과를 확률로 바로 모델링하는 로지스틱 회귀(Cox 1958)가 표준이 되었다. 변수마다 "몇 점 더하고 빼기"로 읽을 수 있는 점수표(스코어카드)가 된다.
+- Ridge(1970), Lasso(1996)는 같은 선형 공식에 벌점을 더해 계수가 흔들리거나 쓸모없는 변수가 남는 문제를 줄였다.
+- 이 과제: 최종 모델이 로지스틱 회귀(balanced, C = 0.01, L2 벌점)다. z = 절편 + Σ 계수 × 표준화 값이 바로 스코어카드의 점수다.
+
+**③ 트리·앙상블: 공식 대신 질문을 쌓는다**
+- CART(1984)는 "연 소득 ≤ 4,310.5?" 같은 질문을 데이터로 골라 나무 모양으로 쌓는다. 곡선 경계나 변수끼리의 조합(소득이 낮을 **때만** 부채가 위험)을 사람이 지정하지 않아도 찾는다.
+- 트리 하나는 흔들림이 커서, 여러 그루를 평균 내는 배깅(1996)과 Random Forest(2001), 앞 트리의 잔차를 고치는 부스팅(2001)이 나왔다.
+- 2016~2018년에는 부스팅을 빠르고 크게 돌리는 라이브러리(XGBoost, LightGBM, CatBoost)가 나와 표 데이터 대회와 실무의 기본 도구가 되었다.
+- 이 과제: 결정 트리, Random Forest, HistGradientBoosting(LightGBM 방식)을 GridSearchCV로 튜닝했고 XGBoost는 비교 실험에서만 썼다.
+
+**④ 불균형·비용·평가: "몇 % 맞혔나"에서 "어떤 실수를 얼마나"로**
+- 연체자는 적고(이 데이터 12%), 미탐과 오탐의 비용이 다르다. 그래서 정확도 대신 순서를 보는 AUC(Fawcett 2006), 적은 쪽을 늘리는 SMOTE(2002), 비용으로 임계값을 정하는 방법(Elkan 2001), 같은 비율로 나누는 층화 교차 검증(Kohavi 1995)이 함께 쓰인다.
+- 이 과제: AUC로 모델을 고르고, `class_weight`와 SMOTE를 비교하고, 비용 5:1로 임계값 0.52와 승인/보류/거절 3구간을 정했다.
+
+**⑤ 표 데이터 딥러닝과 비교 연구: 신경망이 트리를 이겼나?**
+- TabNet(2019), FT-Transformer(2021), TabPFN(2023)처럼 표 데이터 전용 신경망이 나왔다.
+- 같은 조건에서 다시 비교한 연구들(Shwartz-Ziv & Armon 2021, Grinsztajn 외 2022)은 보통 크기의 표 데이터에서는 **트리 앙상블이 여전히 강하다**고 보고했다. 신용 평가 쪽 비교(Lessmann 외 2015)에서는 앙상블이 대체로 1등이지만 로지스틱 회귀와의 차이는 데이터마다 크게 달랐다.
+- 이 과제: 딥러닝은 쓰지 않았다. 아래 숫자처럼 이 데이터는 선형 모델이 이미 한계 근처라 얻을 것이 없기 때문이다.
+
+### 2. 원문에서 확인한 핵심 문장
+
+**S. Lessmann, B. Baesens, H.-V. Seow, L. C. Thomas, "Benchmarking state-of-the-art classification algorithms for credit scoring: An update of research", *European Journal of Operational Research* 247(1), pp. 124–136, 2015.** [doi:10.1016/j.ejor.2015.05.030](https://doi.org/10.1016/j.ejor.2015.05.030) · 확인한 사본: [작업 논문판 "A ten-year update" (Edinburgh Credit Research Centre)](https://crc.business-school.ed.ac.uk/sites/crc/files/2023-10/Benchmarking-State-of-the-Art-Classification-Algorithms-for-Credit-Scoring-Lessmann-Seow-Baesens-and-Thomas.pdf). 아래 쪽 번호와 숫자는 이 작업 논문판 기준이고, 학술지판과 조금 다를 수 있다.
+
+> "The most popular approach in credit scoring is logistic regression (LR)." (3.1절, p.14)
+
+> "In six out of seven data sets, the overall best performing classifier belongs to the ensemble family." (5.1절, p.31)
+
+> "Regulatory frameworks and organization acceptance constrain and sometimes prohibit the use of advance scoring today" (6절, p.44, 문장 앞부분)
+
+→ 신용 데이터 7개에 분류기 41개를 같은 방법으로 비교했다. 정확도만 보면 앙상블이 대체로 낫지만, 실무에서는 규제와 설명 요구 때문에 로지스틱 회귀 스코어카드를 계속 쓴다는 긴장이 있다. 이 과제가 최종 모델로 로지스틱 회귀를 고르고, 후속 A5-2에서 Random Forest를 SHAP으로 설명하는 흐름과 같다.
+
+**L. Grinsztajn, E. Oyallon, G. Varoquaux, "Why do tree-based models still outperform deep learning on tabular data?", 2022.** [arXiv:2207.08815](https://arxiv.org/abs/2207.08815)
+
+> "Results show that tree-based models remain state-of-the-art on medium-sized data (∼10K samples) even without accounting for their superior speed." (Abstract)
+
+> "a close score for these two types of models indicates that we might already be close to the best achievable score." (3.1절 "Not too easy", p.3)
+
+→ 첫 문장: 약 1만 건 규모 표 데이터 45개에서 트리 앙상블이 신경망보다 나았다. 이 과제 데이터도 1만 건이다. 둘째 문장은 벤치마크에서 **너무 쉬운 데이터를 뺀 기준**의 이유다. 기본 로지스틱 회귀의 점수가 기본 HistGradientBoosting·ResNet의 점수와 5% 안으로 가까우면 뺐다. 로지스틱 회귀와 트리 모델의 점수가 비슷하면 이미 도달할 수 있는 최고 점수 근처일 수 있다는 것이다. 같은 절에서 인공(artificial) 데이터도 뺐다.
+
+**R. Shwartz-Ziv, A. Armon, "Tabular data: Deep learning is not all you need", *Information Fusion* 81, pp. 84–90, 2022.** [arXiv:2106.03253](https://arxiv.org/abs/2106.03253) (arXiv 2021년판. 그림에는 2021로 적었다)
+
+> "Our study shows that XGBoost outperforms these deep models across the datasets, including the datasets used in the papers that proposed the deep models." (Abstract)
+
+→ 딥러닝 논문들이 쓴 데이터에서도, 다시 같은 조건으로 튜닝하면 XGBoost가 더 나았다. 다만 XGBoost와 딥러닝 모델을 **섞은 앙상블**이 가장 좋았다(아래 표).
+
+### 3. 숫자로 본 흐름
+
+**(가) 신용 데이터 7개 비교: Lessmann 외 2015, 작업 논문판 표 5·6의 AUC** (교차 검증 평균. AC·GC는 UCI 공개 데이터, GMC는 Kaggle "Give Me Some Credit")
+
+| 데이터 (건수, 변수 수, 불량 비율) | 로지스틱 회귀 | CART 트리 1개 | Random Forest | 부스팅 (SGB) | 신경망 (ANN) | 최고 앙상블 (HCES-Bag) |
+|---|---|---|---|---|---|---|
+| AC 호주 신용 (690, 14, 44.5%) | **.931** | .856 | **.931** | .928 | .926 | .933 |
+| GC 독일 신용 (1,000, 20, 30.0%) | .784 | .706 | .789 | .751 | .791 | **.801** |
+| GMC (150,000, 12, 6.7%) | .693 | .797 | .864 | .860 | .859 | **.865** |
+| 참고: 이 과제 (10,000, 6, 12.0%), Test AUC | **.9505** | .9258 (튜닝) | .9427 | .9450 (HGB) | - | - |
+
+- 트리 1개(CART)는 AC·GC에서 가장 낮고, 세 데이터 모두에서 Random Forest·부스팅보다 0.04~0.08 낮다. 앙상블로 묶으면 크게 오른다. 이 과제에서도 결정 트리 0.9258 → Random Forest 0.9427로 같은 방향이다.
+- 로지스틱 회귀와 앙상블의 차이는 데이터마다 0.00(AC)부터 0.17(GMC)까지 크게 다르다. 이 과제는 AC처럼 **차이가 없거나 로지스틱 회귀가 앞서는** 쪽이다.
+
+**(나) 은행·통신 고객 이탈 데이터: Shwartz-Ziv & Armon 2022, 표 2** (교차 엔트로피 × 100, 낮을수록 좋음, 4번 실행 평균 ± 표준오차)
+
+| 모델 | Shrutime (은행 고객 이탈, 10k건, 변수 11) | Blastchar (통신 고객 이탈, 7k건, 변수 20) |
+|---|---|---|
+| XGBoost | 13.82 ± 0.19 | 20.39 ± 0.21 |
+| TabNet | 14.94 ± 0.13 | 23.72 ± 0.19 |
+| NODE | 14.61 ± 0.10 | 21.40 ± 0.25 |
+| DNF-Net | 16.8 ± 0.09 | 27.91 ± 0.17 |
+| 1D-CNN | 15.31 ± 0.16 | 24.68 ± 0.22 |
+| 딥러닝 모델 + XGBoost 앙상블 | **13.10 ± 0.15** | **20.18 ± 0.16** |
+
+같은 논문 표 3에서, 각 모델이 자기 논문에 없던 데이터에서 그 데이터의 최고 모델보다 평균 몇 % 나빴는지는 XGBoost 3.34%, TabNet 10.51%, 딥러닝+XGBoost 앙상블 2.32%였다.
+
+**(다) 큰 표 데이터: Gorishniy 외 2021(FT-Transformer), 표 4의 튜닝한 모델** (정확도, 높을수록 좋음)
+
+| 모델 | Adult (소득 5만 달러 초과 예측, 48,842건) | Higgs (98,050건) |
+|---|---|---|
+| XGBoost | 0.872 | 0.728 |
+| CatBoost | **0.874** | 0.729 |
+| ResNet | 0.857 | **0.731** |
+| FT-Transformer | 0.860 | **0.731** |
+
+Y. Gorishniy 외, "Revisiting Deep Learning Models for Tabular Data", *NeurIPS* 2021. [arXiv:2106.11959](https://arxiv.org/abs/2106.11959). 이 논문은 11개 데이터 중 다수에서 FT-Transformer가 나았지만, 튜닝하면 California Housing, Adult, Yahoo 세 데이터에서는 부스팅이 앞섰다고 적었다(4.5절). 초록의 결론은 "there is still no universally superior solution"(GBDT와 딥러닝 사이에 늘 이기는 쪽은 아직 없다)이다.
+
+### 4. 이 과제의 결과와 연결
+
+- **이 데이터는 Grinsztajn 외의 기준으로 "너무 쉬운" 데이터다.** 로지스틱 회귀 Test AUC 0.9505와 HistGradientBoosting 0.9450의 차이는 (0.9505 − 0.9450) ÷ 0.9505 ≈ 0.6%로 5%보다 훨씬 작다(그들은 기본값 모델의 정확도로 비교했고, 이 숫자는 튜닝한 모델의 AUC라 기준이 완전히 같지는 않다). 게다가 명세 코드로 만든 인공 데이터라 그들의 벤치마크에는 아예 들어가지 못한다.
+- **"이미 최고 점수 근처"라는 해석은 이 과제의 다른 숫자와도 맞는다.** 회귀 잔차 표준편차 30.1이 생성 노이즈 30과 같았고, Learning Curve에서 로지스틱 회귀의 검증 AUC가 2,560건부터 0.953~0.954에 멈췄다([보너스 3](#보너스-3-learning-curve-분석)). 정답 공식이 선형이라 트리가 찾을 곡선·조합 효과가 없다.
+- **트리가 강한 이유가 이 데이터에는 없다.** Grinsztajn 외는 트리가 강한 이유로 정답 함수가 불규칙한 것, 쓸모없는 변수가 섞인 것, 변수 축 방향이 의미 있는 것을 들었다. 이 데이터에는 쓸모없는 변수 3개(나이, 소비 점수, 카드 수)는 있지만, 정답 경계는 "소득·연체·부채의 가중합 < 기준"이라는 비스듬한 직선이다. 축에 나란한 질문만 하는 트리는 이 경계를 계단으로 흉내 내야 한다.
+- **실제 신용 데이터라면 결과가 달라질 수 있다.** 위 (가) 표의 GMC처럼 로지스틱 회귀가 앙상블보다 0.17 낮은 데이터도 있다. 이 과제의 "로지스틱 회귀가 1등"은 데이터 생성 방식 때문이고, 일반적인 결론이 아니다.
+
+## 이 과제의 한계와 후속·현대 방법
+
+| 이 과제의 한계 (숫자) | 후속·현대 방법 | 대표 모델·연구 | 정직한 한계 |
+|---|---|---|---|
+| 정답이 선형 공식이라 트리·앙상블이 이길 여지가 없다 (LR 0.9505 > HGB 0.9450 > RF 0.9427) | 비선형·상호작용이 있는 실제 신용 데이터에서 부스팅 라이브러리 | XGBoost, LightGBM, CatBoost (Prokhorenkova 외 2018: 범주형 변수 처리와 "ordered boosting") | 이 데이터에서는 이점이 측정되지 않는다. XGBoost도 AUC 0.9453로 같았다 |
+| 범주형 변수가 없다 (대치·원-핫 단계는 점검용 `age_group`으로만 확인) | 범주형 변수를 그대로 다루는 부스팅 | CatBoost | 이 과제의 6개 변수는 모두 수치형이라 비교할 거리가 없다 |
+| 표 데이터 신경망을 시험하지 않았다 | 표 전용 신경망, 미리 학습한 Transformer | TabNet (Arik & Pfister, arXiv 2019, 학회판 2021), FT-Transformer (Gorishniy 외 2021), TabPFN (Hollmann 외 2023) | 위 비교 연구에서 1만 건 규모는 트리가 대체로 앞섰다. TabPFN 첫 판(ICLR 2023)은 학습 데이터 1,000건 이하를 대상으로 해, Train 8,000건인 이 과제에는 그대로 맞지 않는다 |
+| 설명 요구 (규제) | 복잡한 모델의 판정을 변수별 기여로 나누기 | SHAP 등 (후속 과제 A5-2에서 다룬다) | 설명 방법이 모델을 단순하게 만들지는 않는다. 이 데이터에서는 로지스틱 회귀 계수가 이미 설명이다 |
+| `class_weight='balanced'` 확률은 실제 연체 확률보다 위로 치우쳐 있다 (Test 연체율 12%인데 임계값 0.5에서 439명을 연체로 판정) | 확률 보정, 또는 가중치 없는 모델 + 비용 기준 임계값 | Elkan 2001의 권고, scikit-learn `CalibratedClassifierCV` | 이 저장소는 순서(AUC)와 OOF로 정한 임계값만 쓰므로 판정에는 문제가 없지만, "P(연체) = 0.9"를 그대로 90%로 읽으면 안 된다 |
+
+TabNet, TabPFN 원문(초록)도 확인했다. TabNet: S. Ö. Arik, T. Pfister, "TabNet: Attentive Interpretable Tabular Learning", *AAAI* 2021 ([arXiv:1908.07442](https://arxiv.org/abs/1908.07442), 2019년 처음 공개. 그림에는 2019로 적었다). TabPFN: N. Hollmann 외, "TabPFN: A Transformer That Solves Small Tabular Classification Problems in a Second", *ICLR* 2023 ([arXiv:2207.01848](https://arxiv.org/abs/2207.01848)). 초록은 "up to 1 000 training data points"인 데이터를 대상으로 했다고 적었다. CatBoost: L. Prokhorenkova 외, "CatBoost: unbiased boosting with categorical features", *NeurIPS* 2018 ([arXiv:1706.09516](https://arxiv.org/abs/1706.09516)). 초록은 "ordered boosting"과 범주형 변수 처리 방법을 핵심으로 들었다.
+
 ## 설치 방법
 
 Python 3.10 이상에서 동작한다. 개발과 검증은 Python 3.13.18, scikit-learn 1.9.1에서 했다.
@@ -648,6 +840,8 @@ uv run python src/run_all.py
 | 7 | `uv run python src/run_policy.py` | 임계값과 3구간 정책 (6 다음에 실행) | `logs/policy.log`, `figures/policy_threshold.png`, `models/policy.json` |
 | 8 | `uv run python src/run_bonus.py` | 파생변수 효과, Learning Curve (6 다음에 실행) | `logs/bonus.log`, `figures/bonus_learning_curve.png` |
 | 9 | `uv run python src/explain_models.py` | 고객 한 명으로 모델 동작 따라가기 (6, 7 다음에 실행) | `logs/explain_models.log`, `figures/explain_*.png` |
+
+계보 그림([신용 평가와 표 데이터 분류의 계보](#신용-평가와-표-데이터-분류의-계보-이-과제의-방법은-어디쯤인가))은 `run_all`에 없고 데이터·학습 없이 따로 만든다: `uv run python src/plot_lineage.py` → `figures/credit_lineage.png`, `logs/plot_lineage.log`.
 
 GridSearchCV가 시간의 대부분을 쓴다. 다른 작업으로 바쁜 이 컴퓨터에서 전체 8분이 걸렸고, 한가한 컴퓨터에서는 더 빨리 끝난다.
 
@@ -701,6 +895,7 @@ codyssey_A5-1/
 │   ├── run_bonus.py          #   보너스 1, 3
 │   ├── explain_models.py     #   모델 구조와 동작 그림 (고객 한 명 따라가기)
 │   ├── compare_frameworks.py #   실제 프레임워크와 비교 (run_all에는 없음, uv run --extra compare로 실행)
+│   ├── plot_lineage.py       #   신용 평가 계보 그림 (run_all에는 없음, 데이터 없이 그림만)
 │   ├── run_all.py            #   위 단계를 순서대로 실행
 │   └── predict.py            #   저장한 모델로 새 고객 판정
 ├── finance_data.csv          # 생성 데이터 (저장소 맨 위에 생김, *.csv라 git 제외)
