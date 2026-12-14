@@ -10,14 +10,14 @@ uv run python src/plot_lineage.py
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 
-from utils import Logger, save_fig
+from utils import Logger, pick_fonts, save_fig
 
 HL = "#c62828"      # 이 과제가 쓰는 기술 (강조색)
 BASE = "#555555"    # 그 밖의 방법
 BENCH = "#1f5fa8"   # 비교 연구(벤치마크)
 
 # 한글 굵은 글씨가 있는 글꼴을 앞에 둔다(AppleGothic에는 굵은 글씨가 없다).
-plt.rcParams["font.family"] = ["Arial", "Apple SD Gothic Neo", "AppleGothic"]
+plt.rcParams["font.family"] = pick_fonts("Arial", "Apple SD Gothic Neo", "AppleGothic", "NanumGothic")
 
 # 가로 위치는 연도 순서대로 놓은 칸 번호다(연도 비례가 아님). 정확한 연도는 상자 안 숫자를 본다.
 # 갈래(세로 위치). 위에서 아래로.

@@ -4,13 +4,23 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
 from matplotlib.ticker import FuncFormatter
 
 from config import FIG_DIR, LOG_DIR
 
 # 영문·숫자·기호(<, [ ] 등)는 Arial, 한글은 AppleGothic으로 그린다(글자마다 앞 글꼴에 없으면 다음 글꼴).
 # AppleGothic만 쓰면 <=, [ ]가 〈=, 〔 〕처럼 보인다. 마이너스 기호는 일반 하이픈으로 그려 깨지지 않게 한다.
-plt.rcParams["font.family"] = ["Arial", "AppleGothic"]
+# Ubuntu에는 Arial·AppleGothic이 없으므로 NanumGothic(fonts-nanum)과 DejaVu Sans로 그린다.
+
+
+def pick_fonts(*names):
+    """설치된 글꼴만 순서대로 남긴다."""
+    installed = {f.name for f in font_manager.fontManager.ttflist}
+    return [n for n in names if n in installed] + ["DejaVu Sans"]
+
+
+plt.rcParams["font.family"] = pick_fonts("Arial", "AppleGothic", "NanumGothic")
 plt.rcParams["axes.unicode_minus"] = False
 
 
