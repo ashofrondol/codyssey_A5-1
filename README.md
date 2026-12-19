@@ -2,7 +2,7 @@
 
 > 분야: AI/SW 심화 · 머신러닝 · 학습시간: 80시간 · 필수
 >
-> 과제 명세 원문: [docs/A5-1.pdf](docs/A5-1.pdf) · 공부 순서와 개념 정리: [STUDY.md](STUDY.md)
+> 공부 순서와 개념 정리: [STUDY.md](STUDY.md)
 
 ## 목차
 
@@ -982,7 +982,6 @@ codyssey_A5-1/
 ├── results/                  # 스크립트가 남긴 숫자(JSON)
 ├── logs/                     # 실행 로그
 ├── figures/                  # 그림
-├── docs/A5-1.pdf             # 과제 명세
 ├── STUDY.md                  # 공부 가이드
 ├── pyproject.toml, uv.lock, requirements.txt
 └── README.md
@@ -1052,7 +1051,7 @@ forest = rf.named_steps["model"]                  # shap.TreeExplainer(forest)
 
 ## 요구 사항별 위치
 
-과제 명세([docs/A5-1.pdf](docs/A5-1.pdf))의 결과물 요구 사항과, 그 결과가 있는 곳이다.
+과제 명세의 결과물 요구 사항과, 그 결과가 있는 곳이다.
 
 | 명세 요구 사항 | 있는 곳 |
 |---|---|
@@ -1190,7 +1189,7 @@ LR과 Ridge가 멈춘 높이는 모델이 단순해서 생긴 편향이 아니�
 
 ## 참고 자료
 
-- 과제 명세: [docs/A5-1.pdf](docs/A5-1.pdf)
+- 과제 명세: Codyssey 과제 원문 (저장소에 올리지 않음)
 - [scikit-learn User Guide: Pipelines and composite estimators](https://scikit-learn.org/stable/modules/compose.html)
 - [scikit-learn: Common pitfalls — Data leakage](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage)
 - [scikit-learn: Linear models (Ridge, Lasso)](https://scikit-learn.org/stable/modules/linear_model.html)
