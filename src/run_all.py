@@ -2,7 +2,7 @@
 
 실행: uv run python src/run_all.py (저장소 맨 위 폴더에서)
 
-src/compare_frameworks.py는 XGBoost/LightGBM을 임시로 붙여 실행하는 비교 실험이라 여기에 넣지 않았다(docs/04_frameworks.md).
+src/compare_frameworks.py는 XGBoost를 선택 그룹 compare로 설치해 실행하는 비교 실험이라 여기에 넣지 않았다(docs/04_frameworks.md).
 """
 
 import subprocess
