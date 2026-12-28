@@ -3,7 +3,7 @@
 uv run python src/plot_lineage.py
 → figures/credit_lineage.png, logs/plot_lineage.log
 
-연도와 이름은 README "관련 논문"과 "신용 평가와 표 데이터 분류 계보" 절에서
+연도와 이름은 docs/07_terms_and_papers.md "관련 논문"과 docs/05_lineage.md에서
 원문(또는 서지 정보)으로 확인한 것만 넣었다. 빨간 테두리 + 굵은 글씨가 이 과제가 쓰는 기술이다.
 """
 

@@ -7,7 +7,7 @@
 import numpy as np
 import pandas as pd
 
-# (규칙 이름, 설명) — 로그와 README에 그대로 쓴다.
+# (규칙 이름, 설명) — 로그와 docs/02_results.md에 그대로 쓴다.
 RULES = [
     ("R1", "최근 6개월 연체 3회 이상"),
     ("R2", "연체 2회 이상이면서 부채 비율 50% 초과"),

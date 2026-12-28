@@ -150,47 +150,38 @@ body.overview #notes, body.overview #help { display: none; }
   <h1 style="font-size:50px">대출을 해줘도 될까?<br>고객 정보 6개로 AI가 판단하기</h1>
   <p class="muted" style="font-size:21px">신용 점수를 숫자로 맞히고(회귀), 연체할지를 확률로 맞히고(분류), 그 확률로 승인·보류·거절을 정합니다. 사람이 만든 if-else 규칙 6개와 머신러닝을 같은 시험 고객 2,000명으로 비교했습니다.</p>
   <div style="display:flex; gap:56px; margin-top:34px">
-    <div class="stat"><span class="big" style="font-size:52px">0.5125 → 0.6274</span><span class="label">F1: 규칙 → 머신러닝 (+22.4%)</span></div>
-    <div class="stat"><span class="big" style="font-size:52px">0.9505</span><span class="label">최종 모델(로지스틱 회귀) AUC</span></div>
-    <div class="stat"><span class="big" style="font-size:52px">1.1%</span><span class="label">자동 승인 1,473명의 실제 연체율</span></div>
+    <div class="stat"><span class="big" style="font-size:52px">10,000명</span><span class="label">고객 데이터 (정보 6개)</span></div>
+    <div class="stat"><span class="big" style="font-size:52px">12.01%</span><span class="label">연체한 고객의 비율</span></div>
+    <div class="stat"><span class="big" style="font-size:52px">3가지</span><span class="label">내야 할 답: 점수, 연체 확률, 승인·보류·거절</span></div>
   </div>
   <p class="muted small" style="margin-top:40px">키보드 ← → 이동 · N 발표자 노트 · O 전체 보기 · F 전체 화면</p>
   <div class="speaker"><ul>
     <li>은행 신용리스크 담당자 입장에서, 고객 정보 6개만 보고 "돈을 빌려줘도 되는가"를 판단하는 시스템을 만들었습니다.</li>
-    <li>결론부터: 머신러닝이 규칙보다 낫고, 최종 모델은 가장 단순한 로지스틱 회귀였습니다. 그 이유가 오늘 발표의 중심입니다.</li>
+    <li>오늘은 결론보다 과정을 먼저 말씀드립니다. 명세가 요구한 것과 데이터의 상태를 보고, 그래서 어떤 방법을 골랐는지, 그 선택이 맞았는지 순서로 갑니다.</li>
   </ul></div>
 </section>
 
-<section class="slide" data-title="문제와 결론">
+<section class="slide" data-title="문제와 명세의 제약">
   <div class="kicker">문제 정의</div>
-  <h2>한 고객에게 세 가지 답을 낸다</h2>
-  <div class="cols c3" style="flex:none">
-    <div class="box blue">
-      <h3>① 신용 점수 (회귀)</h3>
-      <p class="small" style="margin:0">숫자를 맞히는 문제. 예: 고객 3220의 예상 점수 <b>261.8</b> (실제 225점)</p>
-      <p class="xs muted" style="margin:8px 0 0">Ridge R² 0.861, RMSE 30.13</p>
-    </div>
-    <div class="box orange">
-      <h3>② 연체 확률 (분류)</h3>
-      <p class="small" style="margin:0">연체할지(1) 안 할지(0)를 0~1 확률로. 예: 고객 3220의 P(연체) <b>0.880</b></p>
-      <p class="xs muted" style="margin:8px 0 0">로지스틱 회귀(balanced) AUC 0.9505</p>
-    </div>
-    <div class="box green">
-      <h3>③ 승인 / 보류 / 거절</h3>
-      <p class="small" style="margin:0">확률을 실제 결정으로. 0.43 미만 승인, 0.78 이상 거절, 그 사이는 사람이 검토</p>
-      <p class="xs muted" style="margin:8px 0 0">고객 3220: 0.880 ≥ 0.78 → 거절</p>
-    </div>
+  <h2>명세가 정한 것과, 우리가 정해야 할 것을 먼저 나눴다</h2>
+  <div class="cols c3" style="flex:none; gap:16px; margin-bottom:14px">
+    <div class="box blue" style="padding:12px 16px"><p class="xs" style="margin:0"><b>① 신용 점수 (회귀)</b><br>숫자를 맞히는 문제</p></div>
+    <div class="box orange" style="padding:12px 16px"><p class="xs" style="margin:0"><b>② 연체 확률 (분류)</b><br>연체할지를 0~1 확률로 맞히는 문제</p></div>
+    <div class="box green" style="padding:12px 16px"><p class="xs" style="margin:0"><b>③ 승인 / 보류 / 거절</b><br>확률을 실제 대출 결정으로 바꾸는 문제</p></div>
   </div>
-  <div class="box" style="margin-top:18px">
-    <h3>핵심 결론 세 줄</h3>
-    <ul class="small" style="margin:0">
-      <li><b>머신러닝이 규칙보다 낫다</b>: F1 0.5125 → 0.6274(+22.4%), AUC 0.8419 → 0.9505(+12.9%)</li>
-      <li><b>최종 모델은 로지스틱 회귀</b>: 튜닝한 Random Forest(0.9427), HistGradientBoosting(0.9450)보다 AUC가 높았다. 정답이 <b>직선 공식</b>으로 만들어진 데이터이기 때문</li>
-      <li><b>회귀는 더 줄일 수 없는 오차까지 내려왔다</b>: 잔차 표준편차 30.1 = 생성 코드의 노이즈 30</li>
-    </ul>
-  </div>
+  <table class="small">
+    <tr><th>주제</th><th>명세가 정한 것 (지키면 된다)</th><th>직접 정해야 한 것 (근거가 필요하다)</th></tr>
+    <tr><td>데이터</td><td>제공 코드로 만든 10,000건만 사용, 수정 금지</td><td>분류 입력에 credit_score를 넣을지</td></tr>
+    <tr><td>나누기</td><td>8:2, seed 42, 5-fold 권장, fit은 Train에서만</td><td>"Train에서만"을 어떻게 보장할지</td></tr>
+    <tr><td>베이스라인</td><td>if-else 규칙 5개 이상</td><td>어떤 규칙을, 언제 정할지</td></tr>
+    <tr><td>회귀</td><td>Ridge와 Lasso, Alpha 5개</td><td>어떤 Alpha를 쓸지</td></tr>
+    <tr><td>불균형</td><td>class_weight 또는 SMOTE</td><td>둘 중 무엇을 쓸지</td></tr>
+    <tr><td>앙상블</td><td>Random Forest 또는 XGBoost + GridSearchCV</td><td>최종 모델을 어떤 기준으로 고를지</td></tr>
+    <tr><td>대출 결정</td><td>승인/거절/보류를 정하는 것이 목적</td><td>확률 몇에서 나눌지 (명세에 기준 없음)</td></tr>
+  </table>
   <div class="speaker"><ul>
     <li>입력은 나이, 연 소득, 소비 점수, 부채 비율, 카드 수, 최근 6개월 연체 횟수의 6개입니다.</li>
+    <li>가운데 칸은 명세대로 따르면 됩니다. 오늘 발표는 오른쪽 칸을 무엇을 보고 어떻게 정했는지에 대한 이야기입니다.</li>
     <li>회귀와 분류는 같은 Train/Test 행과 같은 전처리를 씁니다. 다른 것은 맨 끝의 모델과 지표뿐입니다.</li>
   </ul></div>
 </section>
@@ -214,13 +205,53 @@ body.overview #notes, body.overview #help { display: none; }
     </div>
   </div>
   <div class="speaker"><ul>
+    <li>여기서 볼 것은 세 가지입니다. 연체가 드물고, 연체 여부가 신용 점수로 만들어졌고, 점수는 직선 공식이라는 점입니다. 이 셋이 다음 두 장의 결정으로 이어집니다.</li>
     <li>명세가 준 생성 코드로 만든 합성 데이터라 실제 개인 정보는 없습니다. 생성된 CSV는 읽기만 하고 고치지 않았습니다.</li>
     <li>연체는 점수 하위 15% 중 무작위 80%만 연체로 둡니다. 그래서 진짜 점수를 알아도 Precision은 0.80이 한계입니다.</li>
   </ul></div>
 </section>
 
+<section class="slide" data-title="문제 해결 과정 1">
+  <div class="kicker">문제 해결 과정 · 1/2</div>
+  <h2>데이터와 명세를 보고, 비교의 틀부터 정했다</h2>
+  <table class="small">
+    <tr><th>결정할 것</th><th>본 것 (데이터·명세)</th><th>선택지</th><th>정한 것과 이유</th><th>확인</th></tr>
+    <tr><td><b>1. 무엇으로 평가할까</b></td><td>연체가 12.01%뿐. 모두 "정상"이라고 찍어도 Accuracy 0.88</td><td>Accuracy / F1·Recall / AUC</td><td>모델 고르기는 <b>AUC</b>, 실제 판정은 <b>F1과 Recall</b>. Accuracy는 연체자를 다 놓쳐도 높게 나온다</td><td>16장</td></tr>
+    <tr><td><b>2. 무엇과 비교할까</b></td><td>명세는 규칙 5개 이상, 예시는 4개</td><td>예시 늘리기 / 새로 만들기</td><td>심사 상식으로 <b>규칙 6개</b>를 만들고 결과를 본 뒤에도 고치지 않는다. 그래야 비교가 공정하다</td><td>6장</td></tr>
+    <tr><td><b>3. 누수를 어떻게 막을까</b></td><td>연체 여부는 credit_score 하위 15%에서만 나온다. 292점 이상 연체자 0명</td><td>점수를 넣기 / 빼기. 전처리를 먼저 하기 / 묶기</td><td>credit_score는 <b>뺀다</b>. 전처리와 SMOTE는 <b>Pipeline 안에</b> 넣어 학습 조각에서만 배우게 한다</td><td>7장</td></tr>
+    <tr><td><b>4. 전처리는 어디까지</b></td><td>결측·범주형 없음. 표준편차는 연 소득 1,934, 부채 비율 0.29</td><td>스케일링만 / 명세대로 전부</td><td><b>대치·스케일링·인코딩 모두</b>. 스케일링은 규제가 단위에 휘둘리지 않게, 나머지는 명세와 앞으로 올 데이터를 위해</td><td>7장</td></tr>
+  </table>
+  <div class="box blue" style="margin-top:14px; padding:12px 16px"><p class="xs" style="margin:0"><b>읽는 법</b>: 왼쪽에서 오른쪽으로, 본 것 → 할 수 있는 것 → 고른 것과 이유. 고른 결과가 맞았는지는 맨 오른쪽 칸에 적힌 장에서 확인합니다.</p></div>
+  <div class="box orange" style="margin-top:12px; padding:12px 16px"><p class="xs" style="margin:0"><b>먼저 알아 둘 말</b>: <b>Recall</b> = 진짜 연체자 중 잡아낸 비율. <b>Precision</b> = 연체라고 한 사람 중 진짜 연체자의 비율. <b>F1</b> = 둘의 조화 평균. <b>AUC</b> = 연체자를 정상 고객보다 더 위험하게 볼 확률(0.5는 찍기, 1은 완벽). <b>CV AUC</b> = Train을 5조각으로 나눠 5번 잰 AUC의 평균(5-fold 교차 검증). <b>SMOTE</b> = 가짜 연체자를 만들어 수를 맞추기. <b>class_weight</b> = 연체자를 무겁게 세기. <b>규제</b> = 계수가 커지면 주는 벌점. 자세한 설명은 13~16장에 있습니다.</p></div>
+  <div class="speaker"><ul>
+    <li>네 가지 모두 모델을 학습하기 전에 정할 수 있는 것들입니다. 데이터 상태와 명세만 보면 됩니다.</li>
+    <li>3번이 특히 중요합니다. 데이터를 만든 코드를 읽지 않으면 credit_score를 넣고 성능이 좋다고 착각하기 쉽습니다.</li>
+  </ul></div>
+</section>
+
+<section class="slide" data-title="문제 해결 과정 2">
+  <div class="kicker">문제 해결 과정 · 2/2</div>
+  <h2>답을 미리 알 수 없는 것은, 고르는 기준을 정하고 실험했다</h2>
+  <table class="small">
+    <tr><th>결정할 것</th><th>본 것 (데이터·명세)</th><th>선택지</th><th>정한 것과 이유</th><th>확인</th></tr>
+    <tr><td><b>5. 불균형</b></td><td>Train 8,000명 중 연체자 961명</td><td>class_weight / SMOTE</td><td><b>둘 다 해 보고</b> CV AUC로 비교한다. 어느 쪽이 나은지는 미리 알 수 없다</td><td>14장</td></tr>
+    <tr><td><b>6. 어떤 모델</b></td><td>점수는 소득·연체·부채의 선형 식이고, 연체 여부는 그 점수로 정해진다. 명세는 앙상블도 요구한다</td><td>선형이라 믿기 / 앙상블 쓰기 / 비교하기</td><td>선형 모델이 유력한 후보지만 믿지 않고 <b>비교한다</b>. 같은 Train, 같은 5-fold에서 <b>CV AUC가 가장 높은 것</b>. 회귀의 Alpha는 CV RMSE가 가장 작은 것. Test는 쓰지 않는다</td><td>12, 16, 17장</td></tr>
+    <tr><td><b>7. 확률을 결정으로</b></td><td>연체자를 승인하면 원금을, 정상 고객을 거절하면 이자를 잃는다. 명세에 기준 없음</td><td>0.5 / 비용 기준 / 사람에게 넘기기</td><td>둘로 나눌 때: 비용을 5:1로 <b>가정</b>해 임계값을 찾는다. 셋으로 나눌 때: 연체자의 95%를 승인 밖에 두고 거절자의 70% 이상이 실제 연체가 되도록 <b>목표를 정해</b> 경계를 찾고, 그 사이는 <b>보류</b>로 사람이 본다</td><td>19, 20장</td></tr>
+  </table>
+  <div class="cols c3" style="flex:none; gap:16px; margin-top:16px">
+    <div class="box blue" style="padding:12px 16px"><p class="xs" style="margin:0"><b>결정 전에 안 것</b><br>연체 12%, 연체는 점수로 만들어짐, 점수는 선형 식, 나이·소비 점수·카드 수는 공식에 없음, 변수의 단위 차이</p></div>
+    <div class="box orange" style="padding:12px 16px"><p class="xs" style="margin:0"><b>실험으로 정한 것</b><br>최종 모델, Alpha와 C, class_weight와 SMOTE 중 선택, 임계값</p></div>
+    <div class="box green" style="padding:12px 16px"><p class="xs" style="margin:0"><b>결과를 보고 안 것</b><br>상식으로 만든 규칙이 얼마나 틀렸는지, 앙상블이 선형 모델을 이기는지</p></div>
+  </div>
+  <div class="speaker"><ul>
+    <li>"데이터가 선형이라 로지스틱 회귀를 골랐다"고 말하면 정확하지 않습니다. 선형이 유력하다고 보고, 앙상블과 같은 조건으로 비교해서 골랐습니다.</li>
+    <li>아래 세 칸은 결과를 보고 안 것을 처음부터 안 것처럼 말하지 않으려고 나눈 것입니다.</li>
+    <li>이제 이 결정들을 하나씩 확인하겠습니다. 비교 상대인 규칙부터 봅니다.</li>
+  </ul></div>
+</section>
+
 <section class="slide" data-title="규칙 기반 베이스라인">
-  <div class="kicker">베이스라인</div>
+  <div class="kicker"><span class="tag">결정 2</span>베이스라인</div>
   <h2>사람이 만든 규칙 6개: 하나라도 걸리면 "연체"</h2>
   <div class="cols c21">
     <div>
@@ -239,7 +270,7 @@ body.overview #notes, body.overview #help { display: none; }
     <div style="display:flex; flex-direction:column; gap:10px">
       <div class="box"><p class="small" style="margin:0"><b>Test 성능</b><br>Accuracy 0.8155 · Precision 0.3752<br>Recall 0.8083 · F1 0.5125</p></div>
       <div class="box red"><p class="xs" style="margin:0"><b>R6(과소비)는 81명을 거절해 1명만 맞혔다.</b> 카드 수와 소비 점수는 생성 공식에 없는 변수라 연체와 관계가 없습니다. 상식으로 만든 규칙도 틀릴 수 있습니다.</p></div>
-      <div class="box blue"><p class="xs" style="margin:0">규칙은 데이터를 보기 전에 정했고, 결과를 본 뒤 고치지 않았습니다. 명세 예시의 규칙 4개는 F1 0.3226, AUC 0.6985로 훨씬 약했습니다.</p></div>
+      <div class="box blue"><p class="xs" style="margin:0">규칙은 데이터에 맞추지 않고 심사 상식으로 정했고, 결과를 본 뒤 고치지 않았습니다. 생성 공식을 보고 규칙을 짜면 정답을 베낀 것이 되기 때문입니다. 명세 예시의 규칙 4개는 F1 0.3226, AUC 0.6985로 훨씬 약했습니다.</p></div>
     </div>
   </div>
   <div class="speaker"><ul>
@@ -248,59 +279,8 @@ body.overview #notes, body.overview #help { display: none; }
   </ul></div>
 </section>
 
-<section class="slide" data-title="베이스라인 vs 머신러닝">
-  <div class="kicker">성능 비교 리포트</div>
-  <h2>같은 시험 2,000명에서 F1 +22.4%, AUC +12.9%</h2>
-  <table class="xs">
-    <tr><th>모델</th><th class="num">Accuracy</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">AUC</th><th class="num">CV AUC</th></tr>
-    <tr><td>규칙 기반 베이스라인 (규칙 6개)</td><td class="num">0.8155</td><td class="num">0.3752</td><td class="num">0.8083</td><td class="num">0.5125</td><td class="num">0.8419</td><td class="num">-</td></tr>
-    <tr><td>Logistic Regression (불균형 처리 없음)</td><td class="num">0.9205</td><td class="num">0.7077</td><td class="num">0.5750</td><td class="num">0.6345</td><td class="num">0.9505</td><td class="num">0.9537</td></tr>
-    <tr><td>Logistic Regression (SMOTE)</td><td class="num">0.8845</td><td class="num">0.5109</td><td class="num">0.8750</td><td class="num">0.6452</td><td class="num">0.9504</td><td class="num">0.9538</td></tr>
-    <tr class="em"><td>Logistic Regression (balanced) ← 최종</td><td class="num">0.8735</td><td class="num">0.4852</td><td class="num">0.8875</td><td class="num">0.6274</td><td class="num">0.9505</td><td class="num">0.9539</td></tr>
-    <tr><td>Decision Tree (balanced, 튜닝)</td><td class="num">0.8450</td><td class="num">0.4268</td><td class="num">0.8500</td><td class="num">0.5682</td><td class="num">0.9258</td><td class="num">0.9360</td></tr>
-    <tr><td>Random Forest (balanced, 튜닝)</td><td class="num">0.8730</td><td class="num">0.4836</td><td class="num">0.8583</td><td class="num">0.6186</td><td class="num">0.9427</td><td class="num">0.9480</td></tr>
-    <tr><td>HistGradientBoosting (balanced, 튜닝)</td><td class="num">0.8675</td><td class="num">0.4719</td><td class="num">0.8750</td><td class="num">0.6131</td><td class="num">0.9450</td><td class="num">0.9515</td></tr>
-    <tr><td class="muted">참고: 모두 정상(0)이라고 찍기</td><td class="num">0.8800</td><td class="num">0.0000</td><td class="num">0.0000</td><td class="num">0.0000</td><td class="num">0.5000</td><td class="num">-</td></tr>
-  </table>
-  <div class="cols c2" style="margin-top:12px; flex:none">
-    <div class="box red"><p class="xs" style="margin:0"><b>규칙의 약점은 오탐</b>: 25.85%(517명)를 연체로 판정해 Recall 0.81을 얻었지만, 그중 323명은 정상 고객이었습니다.</p></div>
-    <div class="box green"><p class="xs" style="margin:0"><b>ML(balanced)</b>: 439명만 연체로 보고도 213명을 잡았습니다(규칙 194명). 오탐은 226명으로 줄었습니다.</p></div>
-  </div>
-  <div class="speaker"><ul>
-    <li>베이스라인의 AUC 0.8419는 "걸린 규칙 수(0~6)"를 위험 점수로 써서 계산했습니다. 0/1 예측 그대로 계산하면 0.8124이고, 이 기준이면 AUC 향상은 +17.0%입니다.</li>
-    <li>최종 모델은 F1 1등이 아닙니다. SMOTE LR(0.6452)이 더 높습니다. 고른 기준은 다음 장에서 설명합니다.</li>
-  </ul></div>
-</section>
-
-<section class="slide" data-title="정확도의 함정과 모델 고르기">
-  <div class="kicker">지표 읽는 법</div>
-  <h2>정확도 1등이 좋은 모델은 아니다</h2>
-  <div class="cols c2">
-    <div style="display:flex; flex-direction:column; gap:10px">
-      <div class="box orange"><h3>모두 "정상"이라고 찍어도 0.88</h3><p class="xs" style="margin:0">연체자 240명을 한 명도 못 잡는데도 Accuracy는 88.00%. 불균형 처리 없는 LR은 Accuracy 0.9205로 1등이지만 연체자 240명 중 <b>102명</b>을 놓쳤습니다(Recall 0.575).</p></div>
-      <table class="xs">
-        <tr><th>지표</th><th>쉬운 뜻</th></tr>
-        <tr><td>Precision</td><td>"연체"라고 한 사람 중 진짜 연체자의 비율</td></tr>
-        <tr><td>Recall</td><td>진짜 연체자 중 잡아낸 비율</td></tr>
-        <tr><td>F1</td><td>Precision과 Recall의 조화 평균. 한쪽만 높으면 낮게 나온다</td></tr>
-        <tr><td>AUC</td><td>연체자 1명과 정상 1명을 뽑았을 때 연체자를 더 위험하게 볼 확률</td></tr>
-      </table>
-      <p class="xs muted" style="margin:0">천장: 진짜 점수를 알아도 Precision 0.80, F1 0.889가 한계(연체자를 무작위 80%만 두었기 때문)</p>
-    </div>
-    <div style="display:flex; flex-direction:column; gap:10px">
-      <div class="box blue"><h3>Test가 아니라 교차 검증으로 고른다</h3><p class="xs" style="margin:0">Train 8,000명을 1,600명씩 5조각으로 나눠, 4조각으로 배우고 1조각으로 쪽지시험을 5번 봅니다. 층화해서 조각마다 연체자가 192~193명으로 같습니다. 이 평균(CV AUC)이 가장 높은 <b>balanced LR(0.9539)</b>을 골랐습니다.</p></div>
-      <div class="box green"><p class="q xs">"the best method to use for model selection is ten-fold stratified cross validation"</p><p class="xs" style="margin:0">Kohavi 1995 (Abstract, 문장 일부). 이 과제는 명세에 따라 층화 5-fold를 썼습니다.</p></div>
-      <p class="xs muted" style="margin:0">세 LR의 CV AUC 차이는 약 0.0002라 "셋이 같다"로 읽습니다. balanced는 미탐을 102명 → 27명으로 가장 많이 줄였습니다.</p>
-    </div>
-  </div>
-  <div class="speaker"><ul>
-    <li>Test로 모델을 고르면 Test가 더 이상 "처음 보는 시험"이 아니게 됩니다. 그래서 Train 안의 교차 검증으로만 골랐습니다.</li>
-    <li>정리하면 "불균형 처리로 F1이 올랐다"가 아니라 "F1은 비슷하게 두고 미탐을 줄였다"가 정확합니다.</li>
-  </ul></div>
-</section>
-
 <section class="slide" data-title="전처리 파이프라인과 누수">
-  <div class="kicker">파이프라인</div>
+  <div class="kicker"><span class="tag">결정 3·4</span>파이프라인</div>
   <h2>전처리는 Train에서만 배우고, 시험지는 끝까지 보지 않는다</h2>
   <div class="imgwrap" style="flex:none; height:200px"><figure style="width:100%"><img src="../figures/explain_preprocess.png" alt="전처리: 원본 값에서 표준화 값으로"></figure></div>
   <div class="cols c2" style="margin-top:12px">
@@ -320,97 +300,7 @@ body.overview #notes, body.overview #help { display: none; }
   </div>
   <div class="speaker"><ul>
     <li>Pipeline과 ColumnTransformer로 전처리와 모델을 한 덩어리로 묶었습니다. 그래서 "fit은 학습 부분에서만"이 코드 구조로 강제됩니다.</li>
-    <li>검증 조각의 평균은 한 번도 계산하지 않습니다. 그림의 고객 3220은 뒤의 모델 설명에서 계속 따라갈 고객입니다.</li>
-  </ul></div>
-</section>
-
-<section class="slide" data-title="회귀: 신용 점수">
-  <div class="kicker">회귀 · 신용 점수 예측</div>
-  <h2>RMSE 약 30점(평균 24점) 차이로 맞혔고, 그 30점은 노이즈다</h2>
-  <div class="cols c21">
-    <div>
-      <table class="xs">
-        <tr><th>모델</th><th>Alpha</th><th class="num">RMSE</th><th class="num">MAE</th><th class="num">R²</th><th class="num">0인 계수</th></tr>
-        <tr><td>LinearRegression</td><td>-</td><td class="num">30.126</td><td class="num">23.933</td><td class="num">0.861</td><td class="num">0</td></tr>
-        <tr class="em"><td>Ridge</td><td>0.01 / 0.1 / 1</td><td class="num">30.126</td><td class="num">23.933</td><td class="num">0.861</td><td class="num">0</td></tr>
-        <tr><td>Ridge</td><td>100</td><td class="num">30.167</td><td class="num">23.951</td><td class="num">0.861</td><td class="num">0</td></tr>
-        <tr><td>Lasso</td><td>0.1</td><td class="num">30.128</td><td class="num">23.930</td><td class="num">0.861</td><td class="num">0</td></tr>
-        <tr><td>Lasso</td><td>1</td><td class="num">30.220</td><td class="num">23.977</td><td class="num">0.860</td><td class="num">3</td></tr>
-        <tr><td>Lasso</td><td>10</td><td class="num">35.237</td><td class="num">28.214</td><td class="num">0.810</td><td class="num">3</td></tr>
-        <tr><td>Lasso</td><td>100</td><td class="num">80.874</td><td class="num">64.730</td><td class="num">−0.000</td><td class="num">6</td></tr>
-      </table>
-      <p class="xs" style="margin-top:8px"><b>MAE</b>: 평균 몇 점 틀렸나. <b>RMSE</b>: 큰 실수에 벌점을 더 준 평균 오차. <b>R²</b>: "평균으로만 찍기"보다 얼마나 나은가(1이면 완벽, 0이면 평균과 같음)</p>
-      <div class="box green"><p class="xs" style="margin:0"><b>공식을 거의 정확히 찾았다</b>: 연 소득 0.0299 (공식 0.03), 연체 −50.04 (−50), 부채 비율 −100.04 (−100), 절편 300.9 (300). 잔차 표준편차 <b>30.11</b> = 노이즈 30이라 RMSE를 30 아래로 내릴 수 없습니다.</p></div>
-    </div>
-    <div class="imgwrap"><figure style="width:100%"><img src="../figures/regression_pred_vs_actual.png" alt="실제 vs 예측 신용 점수"><figcaption>실제 점수(가로)와 예측 점수(세로). 대각선에 가까울수록 정확</figcaption></figure></div>
-  </div>
-  <div class="speaker"><ul>
-    <li>예측값은 0~1000으로 자르지만, 자르기 전 범위도 109~620이라 실제로 잘린 값은 없습니다.</li>
-    <li>CV로 고른 Ridge의 Alpha는 1입니다. 다만 0.01~10은 CV RMSE가 모두 29.584라 사실상 동점입니다.</li>
-  </ul></div>
-</section>
-
-<section class="slide" data-title="Ridge와 Lasso">
-  <div class="kicker">회귀 · 규제</div>
-  <h2>Lasso는 쓸모없는 변수를 정확히 0으로, Ridge는 0 쪽으로 줄이기만</h2>
-  <div class="cols c12">
-    <div style="display:flex; flex-direction:column; gap:10px">
-      <p class="xs" style="margin:0"><b>규제</b>: 계수(가중치)를 크게 쓰면 벌점을 주는 것. Alpha가 벌점의 세기입니다.</p>
-      <div class="box blue"><h3>Lasso (L1)</h3><p class="xs" style="margin:0">Alpha 0.01일 때 −0.22, −0.16, 0.16이던 나이·소비 점수·카드 수의 계수가 Alpha 1에서 <b>정확히 0</b>. 진짜 변수(연 소득 57.0, 연체 −34.9, 부채 −27.8)는 거의 그대로이고 RMSE는 0.1만 잃었습니다.</p></div>
-      <p class="q xs" style="margin:0">"Because of the nature of this constraint it tends to produce some coefficients that are exactly 0 and hence gives interpretable models." (Tibshirani 1996, Summary)</p>
-      <div class="box orange"><h3>Ridge (L2)</h3><p class="xs" style="margin:0">Alpha 0.01~100에서는 거의 그대로(연 소득 58.01 → 57.30). Alpha 1,000에서 51.6, 1,000,000에서도 0.46으로 <b>0이 되지는 않습니다</b>.</p></div>
-      <p class="q xs" style="margin:0">"Proposed is an estimation procedure based on adding small positive quantities to the diagonal of X'X." (Hoerl &amp; Kennard 1970, p.55)</p>
-    </div>
-    <div class="imgwrap"><figure style="width:100%"><img src="../figures/regression_coef_path.png" alt="Alpha에 따른 계수 변화"><figcaption>아래 칸은 0 근처를 확대한 것. 세 변수의 계수는 ±0.2 정도라 아래 칸에서만 보인다</figcaption></figure></div>
-  </div>
-  <div class="speaker"><ul>
-    <li>이 데이터에서 규제는 성능을 올리지 못했습니다. 변수 6개, 데이터 8,000건, 관계가 정확히 직선이라 과하게 외울 여지가 없기 때문입니다. 대신 Lasso의 "변수 고르기"로 효과가 드러났습니다.</li>
-    <li>주의: CV가 고른 Lasso의 Alpha는 0.1이고, 이때는 0인 계수가 없습니다. 세 변수가 0이 되는 것은 Alpha 1부터라는 그래프 관찰입니다.</li>
-  </ul></div>
-</section>
-
-<section class="slide" data-title="분류: 혼동 행렬과 불균형">
-  <div class="kicker">분류 · 연체 위험 예측</div>
-  <h2>연체자를 무겁게 세자 놓친 연체자가 102명에서 27명으로</h2>
-  <div class="imgwrap" style="flex:none; height:190px"><figure style="width:100%"><img src="../figures/clf_confusion_matrix.png" alt="혼동 행렬"></figure></div>
-  <div class="cols c2" style="margin-top:10px">
-    <div>
-      <table class="xs">
-        <tr><th>모델</th><th class="num">TN</th><th class="num">FP (오탐)</th><th class="num">FN (미탐)</th><th class="num">TP</th></tr>
-        <tr><td>규칙 기반 베이스라인</td><td class="num">1,437</td><td class="num">323</td><td class="num">46</td><td class="num">194</td></tr>
-        <tr><td>LR (불균형 처리 없음)</td><td class="num">1,703</td><td class="num">57</td><td class="num">102</td><td class="num">138</td></tr>
-        <tr><td>LR (SMOTE)</td><td class="num">1,559</td><td class="num">201</td><td class="num">30</td><td class="num">210</td></tr>
-        <tr class="em"><td>LR (balanced)</td><td class="num">1,534</td><td class="num">226</td><td class="num">27</td><td class="num">213</td></tr>
-        <tr><td>Random Forest (balanced, 튜닝)</td><td class="num">1,540</td><td class="num">220</td><td class="num">34</td><td class="num">206</td></tr>
-      </table>
-      <p class="xs muted" style="margin-top:6px">오탐 = 정상 고객을 거절, 미탐 = 연체자를 승인(돈을 떼임)</p>
-    </div>
-    <div style="display:flex; flex-direction:column; gap:10px">
-      <div class="box blue"><p class="xs" style="margin:0"><b>class_weight='balanced'</b>: Train 연체 961명, 정상 7,039명. 두 무리의 무게 합을 4,000씩 맞추면 연체 1명의 무게는 8,000 ÷ (2 × 961) ≈ <b>4.16</b>, 정상은 ≈ <b>0.57</b>. 연체자를 놓치면 4.16 ÷ 0.57 ≈ 7.3배 큰 벌점입니다.</p></div>
-      <div class="box green"><p class="xs" style="margin:0"><b>SMOTE</b>: 가까운 연체자 둘 사이에 가짜 연체자를 찍어 수를 맞춥니다. 결과는 거의 같았고(CV AUC 0.9538 vs 0.9539), 가짜 고객을 만들지 않는 class_weight를 골랐습니다.</p></div>
-    </div>
-  </div>
-  <div class="speaker"><ul>
-    <li>대신 오탐이 57명에서 226명으로 늘었습니다. 미탐을 더 무겁게 보는 이유는 뒤의 비용 장에서 다룹니다.</li>
-    <li>이 데이터에서는 AUC가 0.9505로 거의 같았습니다(두 모델은 규제 세기 C도 다름). 불균형 처리가 한 일은 주로 확률을 위로 옮겨 같은 임계값 0.5에서 더 많이 거절하게 만듭니다.</li>
-  </ul></div>
-</section>
-
-<section class="slide" data-title="ROC와 AUC">
-  <div class="kicker">분류 · ROC-AUC</div>
-  <h2>AUC 0.9505: 연체자와 정상 짝의 약 95%에서 연체자를 더 위험하게 봤다</h2>
-  <div class="cols c12">
-    <div class="imgwrap"><figure style="width:100%"><img src="../figures/clf_roc_curve.png" alt="ROC 곡선"><figcaption>가로: 정상 고객을 잘못 거절한 비율, 세로: 연체자를 잡은 비율(Recall). 범례에 모델별 AUC</figcaption></figure></div>
-    <div style="display:flex; flex-direction:column; gap:10px">
-      <p class="small" style="margin:0"><b>ROC 곡선</b>: "확률이 몇 이상이면 연체로 볼까"(임계값)를 1에서 0으로 내리며 두 비율을 찍은 선. 그 아래 넓이가 <b>AUC</b>입니다.</p>
-      <div class="box"><p class="xs" style="margin:0"><b>작은 예</b>: 연체자 2명의 위험 점수 0.9, 0.4, 정상 2명 0.6, 0.3. (연체자, 정상) 짝 4개 중 0.9 &gt; 0.6, 0.9 &gt; 0.3, 0.4 &gt; 0.3은 맞고 0.4 &lt; 0.6만 거꾸로 → AUC = 3 ÷ 4 = <b>0.75</b>.<br>이 과제의 Test는 연체 240명 × 정상 1,760명 = <b>422,400개</b> 짝을 이렇게 비교했습니다.</p></div>
-      <div class="box green"><p class="q xs">"the AUC of a classifier is equivalent to the probability that the classifier will rank a randomly chosen positive instance higher than a randomly chosen negative instance."</p><p class="xs" style="margin:0">Fawcett 2006, 7절</p></div>
-      <p class="xs muted" style="margin:0">AUC는 임계값과 상관없이 순서만 보므로 불균형 데이터에서 모델을 비교하기 좋고, F1은 임계값 하나에서의 실제 판정 품질을 봅니다.</p>
-    </div>
-  </div>
-  <div class="speaker"><ul>
-    <li>0.5는 동전 던지기, 1.0은 언제나 연체자를 더 위험하게 본다는 뜻입니다.</li>
-    <li>ROC의 두 축은 각각 연체자 안, 정상 안에서만 센 비율이라 연체 비율이 바뀌어도 곡선이 그대로입니다. 반면 Precision은 연체 비율에 따라 흔들립니다.</li>
+    <li>검증 조각의 평균은 한 번도 계산하지 않습니다. 그림의 고객 3220은 다음 장부터 모델 설명에서 계속 따라갈 고객입니다.</li>
   </ul></div>
 </section>
 
@@ -432,18 +322,18 @@ body.overview #notes, body.overview #help { display: none; }
       <p class="xs" style="margin-top:6px">절편 375.3 − 113.5 = <b>261.8</b>점 (실제 225점)</p>
     </div>
     <div>
-      <h3>로지스틱 회귀(최종): 연체 확률</h3>
+      <h3>로지스틱 회귀: 연체 확률</h3>
       <ol class="xs" style="margin:0; padding-left:22px">
         <li>가중합 z = 절편 −1.875 + 연체 +2.562 + 소득 +0.964 + 부채 +0.359 + 나머지 −0.018 = <b>1.991</b></li>
         <li>시그모이드: P = 1 / (1 + e<sup>−1.99</sup>) = <b>0.880</b>. z가 0이면 0.5, 클수록 1에 가까워진다</li>
-        <li>0.880 ≥ 0.78 → <b>거절</b> 구간</li>
+        <li>확률을 승인·보류·거절로 나누는 기준은 20장에서 정한다. 이 고객은 <b>거절</b> 구간(0.78 이상)에 든다</li>
       </ol>
       <p class="xs muted" style="margin-top:6px">모델이 배운 것은 계수 6개 + 절편 1개, 숫자 7개뿐. 그래서 "연체 2회(평균 0.5회보다 1.5회 많음)가 +2.56"처럼 이유를 그대로 설명할 수 있습니다.</p>
     </div>
   </div>
   <div class="speaker"><ul>
     <li>시그모이드는 −∞부터 +∞까지 나오는 z를 0~1 사이로 눌러 주는 함수입니다.</li>
-    <li>로지스틱 회귀의 출발점은 Cox(1958)로 꼽힙니다. 원문을 확인하지 못해 README에서도 인용 없이 요약만 적었습니다. 변수마다 "몇 점 더하고 빼기"로 읽는 신용 스코어카드가 바로 이 모양입니다.</li>
+    <li>로지스틱 회귀의 출발점은 Cox(1958)로 꼽힙니다. 원문을 확인하지 못해 문서(docs/01_models.md)에서도 인용 없이 요약만 적었습니다. 변수마다 "몇 점 더하고 빼기"로 읽는 신용 스코어카드가 바로 이 모양입니다.</li>
   </ul></div>
 </section>
 
@@ -517,7 +407,7 @@ body.overview #notes, body.overview #help { display: none; }
       <div class="box green"><p class="q xs">"gradient boosting on squared-error loss produces the usual stagewise approach of iteratively fitting the current residuals."</p><p class="xs" style="margin:0">Friedman 2001, p.1194. 잔차 = 정답 − 지금 예측, 즉 "남은 오차"</p></div>
       <table class="xs">
         <tr><th>고객 3220</th><th class="num">P(연체)</th></tr>
-        <tr><td>로지스틱 회귀 (최종)</td><td class="num">0.880</td></tr>
+        <tr><td>로지스틱 회귀</td><td class="num">0.880</td></tr>
         <tr><td>결정 트리 / Random Forest (가중치 준 확률)</td><td class="num">0.979 / 0.893</td></tr>
         <tr><td>HistGradientBoosting</td><td class="num">0.871</td></tr>
       </table>
@@ -526,6 +416,149 @@ body.overview #notes, body.overview #help { display: none; }
   <div class="speaker"><ul>
     <li>log loss는 확률이 정답에서 얼마나 먼지를 재는 오차입니다. class_weight 없이 잰 값이라 절대값보다 줄어드는 모양을 봅니다.</li>
     <li>튜닝한 HistGradientBoosting은 튜닝한 결정 트리보다 CV AUC가 0.0155 높았습니다.</li>
+  </ul></div>
+</section>
+
+<section class="slide" data-title="회귀: 신용 점수">
+  <div class="kicker">회귀 · 신용 점수 예측</div>
+  <h2>RMSE 약 30점(평균 24점) 차이로 맞혔고, 그 30점은 노이즈다</h2>
+  <div class="cols c21">
+    <div>
+      <table class="xs">
+        <tr><th>모델</th><th>Alpha</th><th class="num">RMSE</th><th class="num">MAE</th><th class="num">R²</th><th class="num">0인 계수</th></tr>
+        <tr><td>LinearRegression</td><td>-</td><td class="num">30.126</td><td class="num">23.933</td><td class="num">0.861</td><td class="num">0</td></tr>
+        <tr class="em"><td>Ridge</td><td>0.01 / 0.1 / 1</td><td class="num">30.126</td><td class="num">23.933</td><td class="num">0.861</td><td class="num">0</td></tr>
+        <tr><td>Ridge</td><td>100</td><td class="num">30.167</td><td class="num">23.951</td><td class="num">0.861</td><td class="num">0</td></tr>
+        <tr><td>Lasso</td><td>0.1</td><td class="num">30.128</td><td class="num">23.930</td><td class="num">0.861</td><td class="num">0</td></tr>
+        <tr><td>Lasso</td><td>1</td><td class="num">30.220</td><td class="num">23.977</td><td class="num">0.860</td><td class="num">3</td></tr>
+        <tr><td>Lasso</td><td>10</td><td class="num">35.237</td><td class="num">28.214</td><td class="num">0.810</td><td class="num">3</td></tr>
+        <tr><td>Lasso</td><td>100</td><td class="num">80.874</td><td class="num">64.730</td><td class="num">−0.000</td><td class="num">6</td></tr>
+      </table>
+      <p class="xs" style="margin-top:8px"><b>MAE</b>: 평균 몇 점 틀렸나. <b>RMSE</b>: 큰 실수에 벌점을 더 준 평균 오차. <b>R²</b>: "평균으로만 찍기"보다 얼마나 나은가(1이면 완벽, 0이면 평균과 같음)</p>
+      <p class="xs" style="margin-top:0"><b>CV RMSE로 고른 Alpha</b>: Ridge 1 (0.01~10은 사실상 동점), Lasso 0.1</p>
+      <div class="box green"><p class="xs" style="margin:0"><b>공식을 거의 정확히 찾았다</b>: 연 소득 0.0299 (공식 0.03), 연체 −50.04 (−50), 부채 비율 −100.04 (−100), 절편 300.9 (300). 잔차 표준편차 <b>30.11</b> = 노이즈 30이라 RMSE를 30 아래로 내릴 수 없습니다.</p></div>
+    </div>
+    <div class="imgwrap"><figure style="width:100%"><img src="../figures/regression_pred_vs_actual.png" alt="실제 vs 예측 신용 점수"><figcaption>실제 점수(가로)와 예측 점수(세로). 대각선에 가까울수록 정확</figcaption></figure></div>
+  </div>
+  <div class="speaker"><ul>
+    <li>예측값은 0~1000으로 자르지만, 자르기 전 범위도 109~620이라 실제로 잘린 값은 없습니다.</li>
+    <li>CV로 고른 Ridge의 Alpha는 1입니다. 다만 0.01~10은 CV RMSE가 모두 29.584라 사실상 동점입니다.</li>
+  </ul></div>
+</section>
+
+<section class="slide" data-title="Ridge와 Lasso">
+  <div class="kicker">회귀 · 규제</div>
+  <h2>Lasso는 쓸모없는 변수를 정확히 0으로, Ridge는 0 쪽으로 줄이기만</h2>
+  <div class="cols c12">
+    <div style="display:flex; flex-direction:column; gap:10px">
+      <p class="xs" style="margin:0"><b>규제</b>: 계수(가중치)를 크게 쓰면 벌점을 주는 것. Alpha가 벌점의 세기입니다.</p>
+      <div class="box blue"><h3>Lasso (L1)</h3><p class="xs" style="margin:0">Alpha 0.01일 때 −0.22, −0.16, 0.16이던 나이·소비 점수·카드 수의 계수가 Alpha 1에서 <b>정확히 0</b>. 진짜 변수(연 소득 57.0, 연체 −34.9, 부채 −27.8)는 거의 그대로이고 RMSE는 0.1만 잃었습니다.</p></div>
+      <p class="q xs" style="margin:0">"Because of the nature of this constraint it tends to produce some coefficients that are exactly 0 and hence gives interpretable models." (Tibshirani 1996, Summary)</p>
+      <div class="box orange"><h3>Ridge (L2)</h3><p class="xs" style="margin:0">Alpha 0.01~100에서는 거의 그대로(연 소득 58.01 → 57.30). Alpha 1,000에서 51.6, 1,000,000에서도 0.46으로 <b>0이 되지는 않습니다</b>.</p></div>
+      <p class="q xs" style="margin:0">"Proposed is an estimation procedure based on adding small positive quantities to the diagonal of X'X." (Hoerl &amp; Kennard 1970, p.55)</p>
+    </div>
+    <div class="imgwrap"><figure style="width:100%"><img src="../figures/regression_coef_path.png" alt="Alpha에 따른 계수 변화"><figcaption>아래 칸은 0 근처를 확대한 것. 세 변수의 계수는 ±0.2 정도라 아래 칸에서만 보인다</figcaption></figure></div>
+  </div>
+  <div class="speaker"><ul>
+    <li>이 데이터에서 규제는 성능을 올리지 못했습니다. 변수 6개, 데이터 8,000건, 관계가 정확히 직선이라 과하게 외울 여지가 없기 때문입니다. 대신 Lasso의 "변수 고르기"로 효과가 드러났습니다.</li>
+    <li>주의: CV가 고른 Lasso의 Alpha는 0.1이고, 이때는 0인 계수가 없습니다. 세 변수가 0이 되는 것은 Alpha 1부터라는 그래프 관찰입니다.</li>
+  </ul></div>
+</section>
+
+<section class="slide" data-title="분류: 혼동 행렬과 불균형">
+  <div class="kicker"><span class="tag">결정 5</span>분류 · 연체 위험 예측</div>
+  <h2>연체자를 무겁게 세자 놓친 연체자가 102명에서 27명으로</h2>
+  <div class="imgwrap" style="flex:none; height:190px"><figure style="width:100%"><img src="../figures/clf_confusion_matrix.png" alt="혼동 행렬"></figure></div>
+  <div class="cols c2" style="margin-top:10px">
+    <div>
+      <table class="xs">
+        <tr><th>모델</th><th class="num">TN</th><th class="num">FP (오탐)</th><th class="num">FN (미탐)</th><th class="num">TP</th></tr>
+        <tr><td>규칙 기반 베이스라인</td><td class="num">1,437</td><td class="num">323</td><td class="num">46</td><td class="num">194</td></tr>
+        <tr><td>LR (불균형 처리 없음)</td><td class="num">1,703</td><td class="num">57</td><td class="num">102</td><td class="num">138</td></tr>
+        <tr><td>LR (SMOTE)</td><td class="num">1,559</td><td class="num">201</td><td class="num">30</td><td class="num">210</td></tr>
+        <tr class="em"><td>LR (balanced)</td><td class="num">1,534</td><td class="num">226</td><td class="num">27</td><td class="num">213</td></tr>
+        <tr><td>Random Forest (balanced, 튜닝)</td><td class="num">1,540</td><td class="num">220</td><td class="num">34</td><td class="num">206</td></tr>
+      </table>
+      <p class="xs muted" style="margin-top:6px">오탐 = 정상 고객을 거절, 미탐 = 연체자를 승인(돈을 떼임)</p>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px">
+      <div class="box blue"><p class="xs" style="margin:0"><b>class_weight='balanced'</b>: Train 연체 961명, 정상 7,039명. 두 무리의 무게 합을 4,000씩 맞추면 연체 1명의 무게는 8,000 ÷ (2 × 961) ≈ <b>4.16</b>, 정상은 ≈ <b>0.57</b>. 연체자를 놓치면 4.16 ÷ 0.57 ≈ 7.3배 큰 벌점입니다.</p></div>
+      <div class="box green"><p class="xs" style="margin:0"><b>SMOTE</b>: 가까운 연체자 둘 사이에 가짜 연체자를 찍어 수를 맞춥니다. CV AUC는 0.9538 vs 0.9539로 사실상 같았습니다. 기준대로 더 높은 class_weight를 썼습니다. 가짜 고객을 만들지 않아 설명하기 쉽다는 장점은 결과를 본 뒤에 더한 이유입니다.</p></div>
+    </div>
+  </div>
+  <div class="speaker"><ul>
+    <li>대신 오탐이 57명에서 226명으로 늘었습니다. 미탐을 더 무겁게 보는 이유는 뒤의 비용 장에서 다룹니다.</li>
+    <li>이 데이터에서는 AUC가 0.9505로 거의 같았습니다(두 모델은 규제 세기 C도 다름). 불균형 처리가 한 일은 주로 확률을 위로 옮겨 같은 임계값 0.5에서 더 많이 거절하게 만듭니다.</li>
+  </ul></div>
+</section>
+
+<section class="slide" data-title="ROC와 AUC">
+  <div class="kicker">분류 · ROC-AUC</div>
+  <h2>AUC 0.9505: 연체자와 정상 짝의 약 95%에서 연체자를 더 위험하게 봤다</h2>
+  <div class="cols c12">
+    <div class="imgwrap"><figure style="width:100%"><img src="../figures/clf_roc_curve.png" alt="ROC 곡선"><figcaption>가로: 정상 고객을 잘못 거절한 비율, 세로: 연체자를 잡은 비율(Recall). 범례에 모델별 AUC</figcaption></figure></div>
+    <div style="display:flex; flex-direction:column; gap:10px">
+      <p class="small" style="margin:0"><b>ROC 곡선</b>: "확률이 몇 이상이면 연체로 볼까"(임계값)를 1에서 0으로 내리며 두 비율을 찍은 선. 그 아래 넓이가 <b>AUC</b>입니다.</p>
+      <div class="box"><p class="xs" style="margin:0"><b>작은 예</b>: 연체자 2명의 위험 점수 0.9, 0.4, 정상 2명 0.6, 0.3. (연체자, 정상) 짝 4개 중 0.9 &gt; 0.6, 0.9 &gt; 0.3, 0.4 &gt; 0.3은 맞고 0.4 &lt; 0.6만 거꾸로 → AUC = 3 ÷ 4 = <b>0.75</b>.<br>이 과제의 Test는 연체 240명 × 정상 1,760명 = <b>422,400개</b> 짝을 이렇게 비교했습니다.</p></div>
+      <div class="box green"><p class="q xs">"the AUC of a classifier is equivalent to the probability that the classifier will rank a randomly chosen positive instance higher than a randomly chosen negative instance."</p><p class="xs" style="margin:0">Fawcett 2006, 7절</p></div>
+      <p class="xs muted" style="margin:0">AUC는 임계값과 상관없이 순서만 보므로 불균형 데이터에서 모델을 비교하기 좋고, F1은 임계값 하나에서의 실제 판정 품질을 봅니다.</p>
+    </div>
+  </div>
+  <div class="speaker"><ul>
+    <li>0.5는 동전 던지기, 1.0은 언제나 연체자를 더 위험하게 본다는 뜻입니다.</li>
+    <li>ROC의 두 축은 각각 연체자 안, 정상 안에서만 센 비율이라 연체 비율이 바뀌어도 곡선이 그대로입니다. 반면 Precision은 연체 비율에 따라 흔들립니다.</li>
+  </ul></div>
+</section>
+
+<section class="slide" data-title="정확도의 함정과 모델 고르기">
+  <div class="kicker"><span class="tag">결정 1·6</span>지표 읽는 법</div>
+  <h2>정확도 1등이 좋은 모델은 아니다</h2>
+  <div class="cols c2">
+    <div style="display:flex; flex-direction:column; gap:10px">
+      <div class="box orange"><h3>모두 "정상"이라고 찍어도 0.88</h3><p class="xs" style="margin:0">연체자 240명을 한 명도 못 잡는데도 Accuracy는 88.00%. 불균형 처리 없는 LR은 Accuracy 0.9205로 1등이지만 연체자 240명 중 <b>102명</b>을 놓쳤습니다(Recall 0.575).</p></div>
+      <table class="xs">
+        <tr><th>지표</th><th>쉬운 뜻</th></tr>
+        <tr><td>Precision</td><td>"연체"라고 한 사람 중 진짜 연체자의 비율</td></tr>
+        <tr><td>Recall</td><td>진짜 연체자 중 잡아낸 비율</td></tr>
+        <tr><td>F1</td><td>Precision과 Recall의 조화 평균. 한쪽만 높으면 낮게 나온다</td></tr>
+        <tr><td>AUC</td><td>연체자 1명과 정상 1명을 뽑았을 때 연체자를 더 위험하게 볼 확률</td></tr>
+      </table>
+      <p class="xs muted" style="margin:0">천장: 진짜 점수를 알아도 Precision 0.80, F1 0.889가 한계(연체자를 무작위 80%만 두었기 때문)</p>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px">
+      <div class="box blue"><h3>Test가 아니라 교차 검증으로 고른다</h3><p class="xs" style="margin:0">Train 8,000명을 1,600명씩 5조각으로 나눠, 4조각으로 배우고 1조각으로 쪽지시험을 5번 봅니다. 층화해서 조각마다 연체자가 192~193명으로 같습니다. 이 평균(CV AUC)이 가장 높은 <b>balanced LR(0.9539)</b>을 골랐습니다.</p></div>
+      <div class="box green"><p class="q xs">"the best method to use for model selection is ten-fold stratified cross validation"</p><p class="xs" style="margin:0">Kohavi 1995 (Abstract, 문장 일부). 이 과제는 명세에 따라 층화 5-fold를 썼습니다.</p></div>
+      <p class="xs muted" style="margin:0">세 LR의 CV AUC 차이는 약 0.0002라 "셋이 같다"로 읽습니다. balanced는 미탐을 102명 → 27명으로 가장 많이 줄였습니다.</p>
+    </div>
+  </div>
+  <div class="speaker"><ul>
+    <li>Test로 모델을 고르면 Test가 더 이상 "처음 보는 시험"이 아니게 됩니다. 그래서 Train 안의 교차 검증으로만 골랐습니다.</li>
+    <li>정리하면 "불균형 처리로 F1이 올랐다"가 아니라 "F1은 비슷하게 두고 미탐을 줄였다"가 정확합니다.</li>
+  </ul></div>
+</section>
+
+<section class="slide" data-title="베이스라인 vs 머신러닝">
+  <div class="kicker"><span class="tag">결정 6</span>성능 비교 리포트</div>
+  <h2>같은 시험 2,000명에서 F1 +22.4%, AUC +12.9%</h2>
+  <table class="xs">
+    <tr><th>모델</th><th class="num">Accuracy</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">AUC</th><th class="num">CV AUC</th></tr>
+    <tr><td>규칙 기반 베이스라인 (규칙 6개)</td><td class="num">0.8155</td><td class="num">0.3752</td><td class="num">0.8083</td><td class="num">0.5125</td><td class="num">0.8419</td><td class="num">-</td></tr>
+    <tr><td>Logistic Regression (불균형 처리 없음)</td><td class="num">0.9205</td><td class="num">0.7077</td><td class="num">0.5750</td><td class="num">0.6345</td><td class="num">0.9505</td><td class="num">0.9537</td></tr>
+    <tr><td>Logistic Regression (SMOTE)</td><td class="num">0.8845</td><td class="num">0.5109</td><td class="num">0.8750</td><td class="num">0.6452</td><td class="num">0.9504</td><td class="num">0.9538</td></tr>
+    <tr class="em"><td>Logistic Regression (balanced) ← 최종</td><td class="num">0.8735</td><td class="num">0.4852</td><td class="num">0.8875</td><td class="num">0.6274</td><td class="num">0.9505</td><td class="num">0.9539</td></tr>
+    <tr><td>Decision Tree (balanced, 튜닝)</td><td class="num">0.8450</td><td class="num">0.4268</td><td class="num">0.8500</td><td class="num">0.5682</td><td class="num">0.9258</td><td class="num">0.9360</td></tr>
+    <tr><td>Random Forest (balanced, 튜닝)</td><td class="num">0.8730</td><td class="num">0.4836</td><td class="num">0.8583</td><td class="num">0.6186</td><td class="num">0.9427</td><td class="num">0.9480</td></tr>
+    <tr><td>HistGradientBoosting (balanced, 튜닝)</td><td class="num">0.8675</td><td class="num">0.4719</td><td class="num">0.8750</td><td class="num">0.6131</td><td class="num">0.9450</td><td class="num">0.9515</td></tr>
+    <tr><td class="muted">참고: 모두 정상(0)이라고 찍기</td><td class="num">0.8800</td><td class="num">0.0000</td><td class="num">0.0000</td><td class="num">0.0000</td><td class="num">0.5000</td><td class="num">-</td></tr>
+  </table>
+  <div class="cols c2" style="margin-top:12px; flex:none">
+    <div class="box red"><p class="xs" style="margin:0"><b>규칙의 약점은 오탐</b>: 25.85%(517명)를 연체로 판정해 Recall 0.81을 얻었지만, 그중 323명은 정상 고객이었습니다.</p></div>
+    <div class="box green"><p class="xs" style="margin:0"><b>ML(balanced)</b>: 439명만 연체로 보고도 213명을 잡았습니다(규칙 194명). 오탐은 226명으로 줄었습니다.</p></div>
+  </div>
+  <div class="speaker"><ul>
+    <li>베이스라인의 AUC 0.8419는 "걸린 규칙 수(0~6)"를 위험 점수로 써서 계산했습니다. 0/1 예측 그대로 계산하면 0.8124이고, 이 기준이면 AUC 향상은 +17.0%입니다.</li>
+    <li>최종 모델은 F1 1등이 아닙니다. SMOTE LR(0.6452)이 더 높습니다. 앞 장에서 말한 대로 CV AUC로 골랐습니다.</li>
+    <li>결정 6의 답입니다. CV AUC는 로지스틱 회귀 0.9539, HistGradientBoosting 0.9515, Random Forest 0.9480, 결정 트리 0.9360 순이었습니다. 앙상블은 단일 트리는 이겼지만 로지스틱 회귀는 못 이겼습니다. 정답이 직선 공식으로 만들어진 데이터라 직선 모델이 이미 맞는 모양이기 때문이라고 해석했고, 이 해석은 결과를 본 뒤에 한 것입니다.</li>
   </ul></div>
 </section>
 
@@ -556,13 +589,13 @@ body.overview #notes, body.overview #help { display: none; }
     </div>
   </div>
   <div class="speaker"><ul>
-    <li>Strobl 외 2007 초록은 이런 치우침에 대해 "suboptimal predictor variables may be artificially preferred"라고 적었습니다(README 인용, 초록만 확인).</li>
+    <li>Strobl 외 2007 초록은 이런 치우침에 대해 "suboptimal predictor variables may be artificially preferred"라고 적었습니다(docs/02_results.md 인용, 초록만 확인).</li>
     <li>Breiman 2001 10절의 순열 중요도는 학습에 안 쓴 데이터로 쟀고, 이 저장소는 Test로 쟀습니다.</li>
   </ul></div>
 </section>
 
 <section class="slide" data-title="비용 기준 임계값">
-  <div class="kicker">정책 1 · 임계값</div>
+  <div class="kicker"><span class="tag">결정 7</span>정책 1 · 임계값</div>
   <h2>연체자를 놓치는 실수가 5배 비싸다면, 기준을 어디에 둘까</h2>
   <div class="cols c2">
     <div style="display:flex; flex-direction:column; gap:10px">
@@ -590,7 +623,7 @@ body.overview #notes, body.overview #help { display: none; }
 </section>
 
 <section class="slide" data-title="승인·보류·거절 정책">
-  <div class="kicker">정책 2 · 3구간</div>
+  <div class="kicker"><span class="tag">결정 7</span>정책 2 · 3구간</div>
   <h2>73.7%는 자동 승인, 애매한 14.6%만 사람이 본다</h2>
   <div class="imgwrap" style="flex:none; height:210px"><figure style="width:100%"><img src="../figures/policy_threshold.png" alt="승인/보류/거절 임계값"></figure></div>
   <div class="cols c21" style="margin-top:10px">
@@ -758,14 +791,15 @@ body.overview #notes, body.overview #help { display: none; }
     <div class="box green">
       <h3>정책</h3>
       <ul class="xs" style="margin:0">
-        <li>비용 5:1 → 임계값 0.52</li>
+        <li>둘로 나눌 때: 비용 5:1 가정 → 임계값 0.52</li>
+        <li>셋으로 나눌 때: 목표 95%·70% → 승인 0.43 미만, 거절 0.78 이상</li>
         <li>승인 73.7% (연체율 1.1%)</li>
         <li>보류 14.6%만 사람이 검토, 거절 11.7%</li>
       </ul>
     </div>
   </div>
   <div class="box" style="margin-top:16px"><p class="small" style="margin:0"><b>배운 것</b>: Accuracy보다 AUC·F1·Recall을 보고, Test는 끝까지 아껴 두고, 전처리는 Pipeline 안에서만 배우게 한다. 모델이 낸 확률은 비용을 따져 결정으로 바꾼다. 회귀 오차 30점과 AUC 0.95 근처는 데이터의 노이즈가 정한 한계였다.</p></div>
-  <p class="xs muted" style="margin-top:14px">모든 숫자는 logs/와 results/에 있고 uv run python src/run_all.py 한 번으로 다시 나옵니다(seed 42). 자세한 설명: README.md, 처음부터 공부하는 순서: STUDY.md</p>
+  <p class="xs muted" style="margin-top:14px">모든 숫자는 logs/와 results/에 있고 uv run python src/run_all.py 한 번으로 다시 나옵니다(seed 42). 과정과 결과 요약: README.md, 원리와 자세한 풀이: docs/00_basics.md부터 번호 순서대로</p>
   <div class="speaker"><ul>
     <li>가장 단순한 모델이 이긴 것은 데이터가 직선 공식으로 만들어졌기 때문입니다. 실제 데이터에서는 앙상블이 이길 수 있고, 그때는 설명 방법(A5-2의 SHAP)이 필요해집니다.</li>
     <li>감사합니다. 질문 받겠습니다.</li>

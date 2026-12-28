@@ -21,7 +21,7 @@ def split_data(df):
     """8:2 층화 분할(stratified split). 연체 비율이 Train과 Test에서 같아지도록 is_overdue로 층을 나눈다.
 
     반환값: X_train, X_test, 회귀 타겟(train, test), 분류 타겟(train, test)
-    X에는 FEATURES 6개만 들어간다. credit_score는 분류 입력에 넣지 않는다(정답 누수, README 참고).
+    X에는 FEATURES 6개만 들어간다. credit_score는 분류 입력에 넣지 않는다(정답 누수, README "결정 3" 참고).
     """
     train_idx, test_idx = train_test_split(
         df.index, test_size=TEST_SIZE, random_state=SEED, stratify=df[CLF_TARGET]
