@@ -23,6 +23,7 @@ STEPS = [
     "steps/run_policy.py",
     "steps/run_bonus.py",
     "steps/explain_models.py",
+    "steps/visualize_models.py",
 ]
 
 

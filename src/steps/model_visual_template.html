@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A5-1 모델이 배우는 과정</title>
+<style>
+:root{--bg:#f4f3ef;--paper:#fff;--ink:#1f1e1b;--muted:#65645e;--line:#dedcd4;--safe:#2f6fbd;--risk:#c0392b;--star:#ffd23f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",NanumGothic,system-ui,sans-serif;line-height:1.6;word-break:keep-all}
+main{max-width:1120px;margin:0 auto;padding:36px 20px 80px}
+h1{font-size:32px;line-height:1.25;margin:0 0 8px}h2{font-size:23px;margin:52px 0 8px}h3{font-size:17px;margin:0 0 8px}
+p{margin:0 0 12px;max-width:760px}.muted{color:var(--muted);font-size:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.flow .card{padding:14px 16px;font-size:14.5px}.flow b{display:block;font-size:16px;margin-bottom:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button{font:inherit;font-size:15px;padding:7px 14px;border:1px solid var(--line);background:var(--paper);border-radius:8px;cursor:pointer;color:var(--ink)}
+button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid #7fb0ee;outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+input[type=range]{width:100%;accent-color:var(--ink);height:28px}
+svg,canvas{display:block;width:100%;height:auto}svg text{font-family:inherit;fill:var(--ink)}
+.now{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:var(--muted);margin-top:8px}
+.ramp{display:inline-block;width:110px;height:11px;background:linear-gradient(90deg,var(--safe),#f4f3ef,var(--risk));border:1px solid var(--line);vertical-align:-1px;margin:0 5px}
+.q{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:7px 12px;margin-bottom:6px;font-size:14.5px}
+.q.off{opacity:.3}.q.hit{border-color:var(--risk);background:#fbe9e7}.q b{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
+.cells{display:grid;grid-template-columns:repeat(25,1fr);gap:2px}.cells i{aspect-ratio:1;border-radius:2px;background:#e9e7e0}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}.bar{height:22px;display:flex;border-radius:5px;overflow:hidden;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+@media(max-width:800px){.two,.split{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}h1{font-size:26px}table{font-size:14px}td,th{padding:8px 6px}}
+</style></head><body><main>
+<h1>모델은 어떻게 배우고 답할까</h1>
+<p>모델이 하는 일은 <b>고객 지도에서 위험한 곳과 안전한 곳의 경계를 찾는 것</b>입니다. 다섯 가지 방법이 같은 지도에 경계를 어떻게 그리는지 단계별로 볼 수 있습니다.</p>
+<div class="flow">
+<div class="card"><b>1. 고객 정보</b>숫자 6개. 예: 연 소득 4,095만원, 부채 비율 0.60, 연체 2회</div>
+<div class="card"><b>2. 눈금 맞추기</b>평균에서 얼마나 떨어졌는지로 바꿉니다. 연체 2회는 평균보다 많아 +2.08</div>
+<div class="card"><b>3. 모델</b>배운 경계로 이 고객이 어느 쪽인지 봅니다</div>
+<div class="card"><b>4. 답</b>연체 확률. 최종 모델은 0.43 미만 승인, 0.78 이상 거절, 그 사이 보류</div>
+</div>
+
+<h2>1. 모델이 경계를 그리는 과정</h2>
+<p>방법을 고르고 단계를 오른쪽으로 옮겨 보세요. 점 하나가 고객 한 명이고, 별은 따라가 볼 고객 3220입니다. 이 고객은 실제로 연체했습니다.</p>
+<div class="row" id="models" role="group" aria-label="모델"></div>
+<div class="two">
+<div class="card">
+  <div class="row" style="margin-top:0" id="ods" role="group" aria-label="연체 횟수"><span class="muted">최근 6개월 연체</span></div>
+  <canvas id="map" width="1160" height="880" role="img" aria-label="연 소득과 부채 비율로 본 고객 지도"></canvas>
+  <div class="legend"><span>안전<span class="ramp"></span>위험</span><span>▲ 실제 연체</span><span>○ 실제 정상</span><span>검은 선: 확률 0.5</span><span>점선: 데이터를 만든 공식의 기준(292점)</span></div>
+  <p class="muted" id="hover" style="margin:8px 0 0"></p>
+</div>
+<div>
+  <div class="card"><div class="now" id="now"></div>
+    <div id="sliderbox"><input type="range" id="step" min="0" value="0" aria-label="학습 단계"><div class="row" style="margin:4px 0 0"><button id="play">처음부터 재생</button></div></div>
+    <p id="how" style="margin:12px 0 0"></p></div>
+  <div class="card" style="margin-top:14px"><h3 id="inT"></h3><div id="inside"></div></div>
+</div></div>
+
+<h2>2. 직접 해 보기: 결정 트리의 첫 질문 고르기</h2>
+<p>트리는 "연 소득이 얼마 이하인가요?"의 기준값을 사람 대신 찾습니다. 기준값을 옮기면서 <b>섞인 정도</b>가 가장 작아지는 곳을 찾아보세요. 0이면 한쪽만 모인 상태, 0.5면 반반입니다.</p>
+<div class="card"><svg id="hist" viewBox="0 0 1000 300" role="img" aria-label="연 소득별 정상 고객과 연체 고객 분포"></svg>
+<input type="range" id="thr" aria-label="연 소득 기준값"><div class="row" style="justify-content:space-between;margin:4px 0"><span class="now" id="thrT"></span><button id="best">가장 좋은 곳 보기</button></div>
+<div class="split" id="split"></div>
+<p class="muted" style="margin:10px 0 0">연체 고객이 훨씬 적어서, 전체 무게가 반반이 되도록 연체 고객 한 명을 더 무겁게 셉니다. 비율은 그 무게로 계산한 값입니다.</p></div>
+
+<h2>3. 한 줄로 비교하기</h2>
+<div class="card" style="overflow-x:auto"><table><thead><tr><th>방법</th><th>경계를 만드는 방식</th><th>지도에서 보이는 모양</th><th>고객 3220의 답</th></tr></thead><tbody id="cmp"></tbody></table></div>
+<p class="muted" style="margin-top:16px">지도는 변수 6개 중 연 소득과 부채 비율을 축으로 쓰고 연체 횟수를 단추로 나눴습니다. 나이 59세, 소비 점수 90, 카드 1장은 고객 3220의 값으로 고정했습니다. 점은 Test 고객이며, 많은 지도는 일부만 그렸습니다. 모델의 경계가 점선보다 안전한 쪽에 있는 것은 연체를 놓치지 않도록 연체 고객을 더 무겁게 세어 학습했기 때문입니다. 숫자와 바탕색은 <code>src/steps/visualize_models.py</code>가 실제 모델에서 뽑았습니다.</p>
+</main><script>
+const D=/*DATA*/null;
+const $=i=>document.getElementById(i),f=(v,n=2)=>v.toFixed(n),n0=v=>Math.round(v).toLocaleString('ko-KR'),sg=v=>(v>=0?'+':'−')+f(Math.abs(v));
+const M={
+ rule:{n:'사람이 정한 규칙',s:()=>'규칙 6개 (학습 없음)',h:'사람이 기준을 미리 정해 둡니다. 데이터를 보고 배우지 않아서 경계가 움직이지 않고, 답도 "연체"와 "정상" 둘뿐입니다.',t:'고객 3220을 규칙에 대 보면',w:'사람이 적은 if 조건',l:'고정된 네모 구역'},
+ lr:{n:'로지스틱 회귀 (최종)',s:k=>k?`계수를 ${k}번 고친 뒤`:'시작: 계수가 모두 0',h:'변수마다 "위험을 몇 점 올리는지"를 배웁니다. 처음에는 모두 0점이라 누구에게나 0.5라고 답하고, 틀린 만큼 점수를 고칠 때마다 경계가 제자리로 움직입니다.',t:'점수를 더해 확률로 바꾸기',w:'변수별 점수를 더함',l:'곧은 선 하나'},
+ dt:{n:'결정 트리',s:k=>`질문을 ${k}단계까지`,h:'예/아니요 질문 하나가 지도를 가로나 세로로 한 번 자릅니다. 자른 칸을 다시 자르기를 되풀이하고, 마지막 칸에 모인 연체 고객의 비율이 답입니다.',t:'고객 3220이 지나가는 질문',w:'질문으로 계속 나눔',l:'네모난 칸'},
+ rf:{n:'Random Forest',s:k=>k==1?'트리 1그루':`트리 ${k}그루의 평균`,h:'고객도 질문에 쓸 변수도 무작위로 뽑아 서로 다른 트리를 따로 키웁니다. 트리 하나의 지도는 거칠지만, 여러 장을 겹쳐 평균 내면 우연한 얼룩이 옅어집니다.',t:'트리마다 낸 답 (네모 하나 = 트리 한 그루)',w:'트리 300그루의 평균',l:'부드러워진 계단'},
+ hgb:{n:'Gradient Boosting',s:k=>`작은 트리 ${k}개를 더한 뒤`,h:'작은 트리를 한 번에 하나씩 더합니다. 새 트리는 앞까지의 답이 틀린 만큼만 배우고, 그 답의 10%만 반영합니다. 그래서 흐릿한 지도가 조금씩 진해집니다.',t:'고객 3220의 확률이 고쳐지는 과정',w:'앞의 실수를 다음 트리가 고침',l:'조금씩 진해지는 계단'}};
+let m='lr',s=0,od=2,timer=null;const cache={};
+function grid(){const k=m+s;if(!cache[k])cache[k]=Uint8Array.from(atob(D.maps[m][s]),c=>c.charCodeAt(0));return cache[k]}
+const A=[47,111,189],B=[244,243,239],C=[192,57,43];
+function col(p){const a=p<.5?A:B,b=p<.5?B:C,t=p<.5?p*2:p*2-1;return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t))})`}
+const L=100,T=16,W=1040,H=770,cw=W/D.nx,ch=H/D.ny,X=v=>L+((v-1000)/8000*(D.nx-1)+.5)*cw,Y=v=>T+H-(v*(D.ny-1)+.5)*ch;
+function at(i,j){return grid()[od*D.nx*D.ny+j*D.nx+i]/200}
+function draw(){
+ const c=$('map').getContext('2d');c.clearRect(0,0,1160,880);
+ for(let j=0;j<D.ny;j++)for(let i=0;i<D.nx;i++){c.fillStyle=col(at(i,j));c.fillRect(L+i*cw,T+H-(j+1)*ch,cw+.7,ch+.7)}
+ c.strokeStyle='#1f1e1b';c.lineWidth=4;c.beginPath();
+ for(let j=0;j<D.ny;j++)for(let i=0;i<D.nx;i++){const a=at(i,j)>=.5,x=L+(i+1)*cw,y=T+H-(j+1)*ch;
+  if(i+1<D.nx&&a!=at(i+1,j)>=.5){c.moveTo(x,y);c.lineTo(x,y+ch)}if(j+1<D.ny&&a!=at(i,j+1)>=.5){c.moveTo(x-cw,y);c.lineTo(x,y)}}
+ if(m!='lr')c.stroke();
+ c.save();c.beginPath();c.rect(L,T,W,H);c.clip();
+ if(m=='lr'&&s>0){const q=D.lr[s],v=D.features.map(n=>D.customer[n]);v[5]=od;   // 곧은 선: 점수가 0이 되는 연 소득을 부채 비율 0과 1에서 구한다
+  const z=d=>{let a=v.slice();a[3]=d;let o=q.b;a.forEach((u,i)=>{if(i!=1)o+=q.w[i]*(u-D.mean[i])/D.scale[i]});return D.mean[1]-o*D.scale[1]/q.w[1]};
+  c.beginPath();c.moveTo(X(z(0)),Y(0));c.lineTo(X(z(1)),Y(1));c.stroke()}
+ c.setLineDash([12,10]);c.lineWidth=2.5;c.strokeStyle='#1f1e1b';c.beginPath();
+ const inc=d=>(292-300+50*od+100*d)/.03;c.moveTo(X(inc(0)),Y(0));c.lineTo(X(inc(1)),Y(1));c.stroke();c.setLineDash([]);
+ for(const[a,b,k]of D.dots[od].pts){const x=X(a),y=Y(b);c.beginPath();c.lineWidth=1.8;
+  if(k){c.moveTo(x,y-9);c.lineTo(x+8,y+6);c.lineTo(x-8,y+6);c.closePath();c.fillStyle='#1f1e1b'}else{c.arc(x,y,5.5,0,7);c.fillStyle='#fff'}c.fill();c.strokeStyle=k?'#fff':'#1f1e1b';c.stroke()}
+ if(od==2){const x=X(D.customer['연 소득']),y=Y(D.customer['부채 비율']);c.beginPath();for(let i=0;i<10;i++){const r=i%2?10:24,a=-Math.PI/2+i*Math.PI/5;c.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}c.closePath();c.fillStyle='#ffd23f';c.fill();c.strokeStyle='#1f1e1b';c.lineWidth=3;c.stroke()}
+ c.restore();c.fillStyle='#45443f';c.font='24px "Apple SD Gothic Neo","Malgun Gothic",NanumGothic,sans-serif';c.textAlign='center';
+ for(const v of[2000,4000,6000,8000])c.fillText(n0(v),X(v),T+H+32);c.fillText('연 소득 (만원)',L+W/2,T+H+68);
+ c.textAlign='right';for(const v of[0,.25,.5,.75,1])c.fillText(v,L-10,Y(v)+8);c.save();c.translate(24,T+H/2);c.rotate(-Math.PI/2);c.textAlign='center';c.fillText('부채 비율',0,0);c.restore()}
+function inside(){const e=$('inside'),p=D.p[m][s],c=D.customer;
+ if(m=='rule'){e.innerHTML=D.rules.map((r,i)=>`<div class="q ${i==1?'hit':i>1?'off':''}"><span>${r[1]}</span><b>${i==0?'아니요':i==1?'예 → 연체':'보지 않음'}</b></div>`).join('')+'<p class="muted" style="margin:10px 0 0">처음 걸린 규칙에서 바로 끝납니다.</p>'}
+ if(m=='lr'){const r=D.lr[s],k=[...r.w.map((w,i)=>[D.features[i],w*D.xsc[i]])],z=r.b+k.reduce((a,b)=>a+b[1],0);
+  let big=[['시작점(절편)',r.b],...k.filter((_,i)=>[1,3,5].includes(i)),['나머지 셋',k.filter((_,i)=>![1,3,5].includes(i)).reduce((a,b)=>a+b[1],0)]],run=0,y=8,g='';const U=v=>245+v*46;
+  for(const[n,v]of big){const a=U(run),b=U(run+v);g+=`<text x="0" y="${y+17}" font-size="14">${n}</text><rect x="${Math.min(a,b)}" y="${y+2}" width="${Math.max(1.5,Math.abs(b-a))}" height="20" rx="3" fill="${v>=0?'#c0392b':'#2f6fbd'}"/><text x="470" y="${y+17}" font-size="14" text-anchor="end">${sg(v)}</text>`;run+=v;if(n!='나머지 셋')g+=`<line x1="${b}" x2="${b}" y1="${y+22}" y2="${y+32}" stroke="#8a8880"/>`;y+=30}
+  const sx=v=>20+(v+6)/12*440,sy=v=>310-v*110;let d='';for(let v=-6;v<=6;v+=.2)d+=(d?'L':'M')+sx(v)+' '+sy(1/(1+Math.exp(-v)));
+  g+=`<line x1="245" x2="245" y1="4" y2="${y}" stroke="#8a8880" stroke-dasharray="3 3"/><text x="0" y="${y+18}" font-size="14" font-weight="700">합계 점수 ${sg(z)}</text><path d="${d}" fill="none" stroke="#1f1e1b" stroke-width="2"/><line x1="20" x2="460" y1="310" y2="310" stroke="#dedcd4"/><line x1="${sx(z)}" x2="${sx(z)}" y1="310" y2="${sy(p)}" stroke="#8a8880" stroke-dasharray="4 3"/><circle cx="${sx(z)}" cy="${sy(p)}" r="7" fill="#ffd23f" stroke="#1f1e1b" stroke-width="2"/><text x="${sx(z)+(z>1?-12:12)}" y="${sy(p)+(z>1?-6:22)}" font-size="15" font-weight="700" text-anchor="${z>1?'end':'start'}">확률 ${f(p,3)}</text><text x="20" y="328" font-size="12.5" fill="#65645e">점수가 낮으면 0에 가깝고</text><text x="460" y="328" font-size="12.5" text-anchor="end">높으면 1에 가깝다</text>`;
+  e.innerHTML=`<svg viewBox="0 0 480 334">${g}</svg><p class="muted" style="margin:8px 0 0">빨간 막대는 위험을 올리고 파란 막대는 내립니다. 전체 고객의 틀린 정도(손실) ${f(r.loss,3)}</p>`}
+ if(m=='dt')e.innerHTML=D.path.map((q,i)=>`<div class="q ${i>s?'off':i==s?'hit':''}"><span>${q.q} ${q.thr<10?+f(q.thr,3):n0(q.thr)} 이하? <span class="muted">(${q.v<10?q.v:n0(q.v)})</span></span><b>${q.yes?'예':'아니요'}${i<=s?`<br><span class="muted">${n0(q.n)}명, 연체 ${f(q.p)}</span>`:''}</b></div>`).join('')+'<p class="muted" style="margin:10px 0 0">괄호는 고객 3220의 값입니다. 질문을 지날수록 같은 칸에 남는 고객이 줄어듭니다.</p>';
+ if(m=='rf'){const k=D.steps.rf[s];e.innerHTML=`<div class="cells">${D.trees.map((v,i)=>`<i style="${i<k?'background:'+col(v):''}" title="${i+1}번 트리 ${f(v)}"></i>`).join('')}</div><p style="margin:12px 0 0">지금까지 ${k}그루의 평균 <b>${f(p,3)}</b></p><p class="muted" style="margin:0">빨간 네모는 연체, 파란 네모는 정상이라고 본 트리입니다. 몇 그루가 틀려도 평균은 크게 흔들리지 않습니다.</p>`}
+ if(m=='hgb'){const k=D.steps.hgb[s],x=i=>40+(i-1)/99*425,y=v=>210-v*190;let d=`M40 ${y(.5)}`;D.hgb.slice(0,k).forEach((v,i)=>d+=`L${x(i+1)} ${y(v)}`);const px=x(k),py=y(p);
+  e.innerHTML=`<svg viewBox="0 0 480 250"><line x1="40" x2="465" y1="${y(1)}" y2="${y(1)}" stroke="#c0392b" stroke-dasharray="5 4"/><text x="40" y="${y(1)-6}" font-size="13">정답 1 (실제 연체)</text><line x1="40" x2="465" y1="${y(0)}" y2="${y(0)}" stroke="#dedcd4"/><text x="32" y="${y(.5)+5}" font-size="13" text-anchor="end">0.5</text><text x="32" y="${y(0)+5}" font-size="13" text-anchor="end">0</text><path d="${d}" fill="none" stroke="#1f1e1b" stroke-width="2.5"/><line x1="${px}" x2="${px}" y1="${py}" y2="${y(1)}" stroke="#c0392b" stroke-width="3"/><circle cx="${px}" cy="${py}" r="7" fill="#ffd23f" stroke="#1f1e1b" stroke-width="2"/><text x="465" y="234" font-size="13" text-anchor="end">더한 트리 수 100</text><text x="40" y="234" font-size="13">1</text></svg><p style="margin:8px 0 0">지금 확률 <b>${f(p,3)}</b>, 남은 오차 <b>${f(1-p,3)}</b></p><p class="muted" style="margin:0">빨간 세로선이 남은 오차입니다. 다음 트리는 모든 고객의 남은 오차를 보고 배웁니다.</p>`}}
+function render(){const st=D.steps[m],p=D.p[m][s];document.querySelectorAll('#models button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==m));document.querySelectorAll('#ods button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==od));
+ $('sliderbox').style.display=st.length>1?'':'none';$('step').max=st.length-1;$('step').value=s;$('step').setAttribute('aria-valuetext',M[m].s(st[s]));
+ $('now').textContent=M[m].s(st[s])+(m=='rule'?' · ★ 연체':` · ★ ${f(p,3)}`);$('how').textContent=M[m].h;$('inT').textContent=M[m].t;
+ $('hover').textContent='지도 위에 마우스를 올리면 그 자리 고객의 확률이 나옵니다.';draw();inside()}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='처음부터 재생'}
+for(const k in M){const b=document.createElement('button');b.textContent=M[k].n;b.dataset.k=k;b.onclick=()=>{stop();m=k;s=D.steps[k].length-1;render()};$('models').append(b)}
+for(const k of[0,1,2,3]){const b=document.createElement('button');b.textContent=k+'회';b.dataset.k=k;b.onclick=()=>{od=k;render()};$('ods').append(b)}
+$('step').oninput=e=>{stop();s=+e.target.value;render()};
+$('play').onclick=()=>{if(timer)return stop();s=0;render();$('play').textContent='멈추기';timer=setInterval(()=>{if(s>=D.steps[m].length-1)return stop();s++;render()},1100)};
+$('map').onmousemove=e=>{const r=e.target.getBoundingClientRect(),i=Math.floor(((e.clientX-r.left)*1160/r.width-L)/cw),j=Math.floor((T+H-(e.clientY-r.top)*880/r.height)/ch);if(i>=0&&j>=0&&i<D.nx&&j<D.ny)$('hover').textContent=`연 소득 ${n0(1000+i*125)}만원, 부채 비율 ${f(j/40)}, 연체 ${od}회 → ${m=='rule'?(at(i,j)?'연체':'정상'):'확률 '+f(at(i,j))}`};
+const F=D.first,bi=F.reduce((a,b,i)=>b.gini<F[a].gini?i:a,0);$('thr').max=F.length-1;$('thr').value=20;
+function gini(){const q=F[$('thr').value],s0=D.hist0.reduce((a,b)=>a+b),s1=D.hist1.reduce((a,b)=>a+b),hx=v=>40+(v-1000)/8000*940,mx=Math.max(...D.hist0.map(v=>v/s0),...D.hist1.map(v=>v/s1));let g='';
+ const tx=hx(q.t);g+=`<rect x="${tx}" y="24" width="${980-tx}" height="236" fill="#eef3fa"/><rect x="40" y="24" width="${tx-40}" height="236" fill="#fbefed"/>`;
+ D.hist0.forEach((v,i)=>{const x=hx(D.edges[i]),a=v/s0/mx*220,b=D.hist1[i]/s1/mx*220;g+=`<rect x="${x+2}" y="${260-a}" width="12" height="${a}" fill="#2f6fbd"/><rect x="${x+15}" y="${260-b}" width="12" height="${b}" fill="#c0392b"/>`});
+ g+=`<line x1="${tx}" x2="${tx}" y1="14" y2="260" stroke="#1f1e1b" stroke-width="3"/><text x="${tx-8}" y="18" font-size="15" text-anchor="end">예</text><text x="${tx+8}" y="18" font-size="15">아니요</text>`;for(const v of[2000,4000,6000,8000])g+=`<text x="${hx(v)}" y="282" font-size="15" text-anchor="middle">${n0(v)}</text>`;
+ g+='<rect x="740" y="36" width="13" height="13" fill="#2f6fbd"/><text x="760" y="48" font-size="15">정상 고객의 분포</text><rect x="740" y="58" width="13" height="13" fill="#c0392b"/><text x="760" y="70" font-size="15">연체 고객의 분포</text>';$('hist').innerHTML=g;
+ $('thrT').textContent=`연 소득 ${n0(q.t)}만원 이하? · 섞인 정도 ${f(q.gini,3)}`+($('thr').value==bi?' (가장 작음)':'');
+ $('split').innerHTML=[['예',q.left],['아니요',q.right]].map(([n,[a,b,p,g]])=>`<div><b>${n}: ${n0(a)}명</b> <span class="muted">(연체 ${n0(b)}명)</span><div class="bar"><span style="width:${p*100}%;background:#c0392b"></span><span style="width:${100-p*100}%;background:#2f6fbd"></span></div><span class="muted">연체 비율 ${f(p)}, 섞인 정도 ${f(g,3)}</span></div>`).join('')}
+$('thr').oninput=gini;$('best').onclick=()=>{$('thr').value=bi;gini()};
+$('cmp').innerHTML=Object.keys(M).map(k=>`<tr><td><b>${M[k].n}</b></td><td>${M[k].w}</td><td>${M[k].l}</td><td>${k=='rule'?'연체':f(D.p[k].at(-1),3)}</td></tr>`).join('');
+const h=new URLSearchParams(location.hash.slice(1));if(M[h.get('m')])m=h.get('m');s=h.has('s')?+h.get('s'):D.steps[m].length-1;render();gini();
+</script></body></html>

@@ -2,7 +2,7 @@
 
 > 분야: AI/SW 심화 · 머신러닝 · 학습시간: 80시간 · 필수
 >
-> 발표 슬라이드: [docs/presentation.html](docs/presentation.html) (브라우저로 열기, ← → 이동, N 발표자 노트) · 원리와 자세한 풀이: [공부용 문서](#공부용-문서)
+> 발표 슬라이드: [docs/presentation.html](docs/presentation.html) (브라우저로 열기, ← → 이동, N 발표자 노트) · 모델이 배우는 과정을 움직이는 그림으로: [docs/model_visual.html](docs/model_visual.html) (브라우저로 열기) · 원리와 자세한 풀이: [공부용 문서](#공부용-문서)
 
 ## 목차
 
@@ -220,7 +220,7 @@ GridSearchCV(5-fold)로 튜닝한 모델끼리 비교했다.
 | 파트 | 무엇을 알 수 있나 |
 |---|---|
 | [0. 준비 지식](docs/00_basics.md) | 지도 학습, 불균형 데이터, 교차 검증, 전처리와 데이터 누수. 직접 해 보는 순서 |
-| [1. 모델의 동작 원리](docs/01_models.md) | 학습이 어떻게 일어나나. 고객 한 명이 선형 모델, 결정 트리, Random Forest, 부스팅을 지나며 확률이 되는 과정 |
+| [1. 모델의 동작 원리](docs/01_models.md) | 모델마다 경계를 그려 가는 그림. 학습이 어떻게 일어나나. 고객 한 명이 선형 모델, 결정 트리, Random Forest, 부스팅을 지나며 확률이 되는 과정 |
 | [2. 실험 결과](docs/02_results.md) | 지표의 뜻과 계산, 규칙별 적중률, Alpha별 회귀 성능, 불균형 처리, GridSearchCV, 특징 중요도 |
 | [3. 정책과 보너스](docs/03_policy.md) | 비용으로 임계값 정하기, 3구간 정책, 예측 속도, Custom Transformer, Learning Curve |
 | [4. 실제 프레임워크와 비교](docs/04_frameworks.md) | Pipeline이 안에서 하는 일, 직접 만든 변환기와 내장 변환기, scikit-learn과 XGBoost |
@@ -269,7 +269,9 @@ codyssey_A5-1/
 │   │   ├── run_classification.py   #   4. 분류 (불균형, 앙상블, GridSearchCV)
 │   │   ├── run_policy.py           #   5. 임계값과 정책
 │   │   ├── run_bonus.py            #   보너스 1, 3
-│   │   └── explain_models.py       #   모델 구조와 동작 그림 (고객 한 명 따라가기)
+│   │   ├── explain_models.py       #   모델 구조와 동작 그림 (고객 한 명 따라가기)
+│   │   ├── visualize_models.py     #   모델이 경계를 배워 가는 그림과 웹 페이지
+│   │   └── model_visual_template.html  # 위 웹 페이지의 틀
 │   └── experiments/                # 필수 과정 밖의 비교 실험 (하나씩 따로 실행)
 │       ├── compare_frameworks.py   #   실제 프레임워크와 비교 (uv run --extra compare로 실행)
 │       ├── plot_lineage.py         #   신용 평가 계보 그림
@@ -280,7 +282,7 @@ codyssey_A5-1/
 ├── results/                        # 스크립트가 남긴 숫자(JSON)
 ├── logs/                           # 실행 로그
 ├── figures/                        # 그림
-├── docs/                           # 공부용 문서 00_*.md ~ 08_*.md, 발표 슬라이드 presentation.html
+├── docs/                           # 공부용 문서 00_*.md ~ 08_*.md, 발표 슬라이드 presentation.html, 움직이는 그림 model_visual.html
 ├── setup.sh                        # 준비 스크립트 (source ./setup.sh)
 ├── pyproject.toml, uv.lock, requirements.txt
 └── README.md
@@ -359,6 +361,7 @@ uv run python src/run_all.py
 | 7 | `uv run python src/steps/run_policy.py` | 임계값과 3구간 정책 (6 다음에 실행) | `logs/policy.log`, `figures/policy_threshold.png`, `models/policy.json` |
 | 8 | `uv run python src/steps/run_bonus.py` | 파생변수 효과, Learning Curve (6 다음에 실행) | `logs/bonus.log`, `figures/bonus_learning_curve.png` |
 | 9 | `uv run python src/steps/explain_models.py` | 고객 한 명으로 모델 동작 따라가기 (6, 7 다음에 실행) | `logs/explain_models.log`, `figures/explain_*.png` |
+| 10 | `uv run python src/steps/visualize_models.py` | 모델이 경계를 배워 가는 과정 그리기 (9 다음에 실행) | `docs/model_visual.html`, `figures/explain_learning_map.png`, `figures/explain_first_question.png` |
 
 계보 그림([신용 평가와 표 데이터 분류의 계보](docs/05_lineage.md#신용-평가와-표-데이터-분류의-계보-이-과제의-방법은-어디쯤인가))은 `run_all`에 없고 데이터·학습 없이 따로 만든다: `uv run python src/experiments/plot_lineage.py` → `figures/credit_lineage.png`, `logs/plot_lineage.log`.
 

@@ -30,6 +30,7 @@
 | 정책 | 비용 기준 임계값, 승인/보류/거절 3구간 | [src/steps/run_policy.py](../src/steps/run_policy.py) | [로그](../logs/policy.log), [그림](../figures/policy_threshold.png) |
 | 보너스 | 직접 만든 Transformer, `.py` 모듈화, Learning Curve | [src/common/features.py](../src/common/features.py), [src/steps/run_bonus.py](../src/steps/run_bonus.py) | [로그](../logs/bonus.log), [그림](../figures/bonus_learning_curve.png) |
 | 모델 동작 | 고객 한 명으로 전처리, 가중합, 시그모이드, 트리 경로, 숲의 평균, 부스팅 단계를 따라가기 | [src/steps/explain_models.py](../src/steps/explain_models.py) | [로그](../logs/explain_models.log), [그림](../figures/explain_linear.png) |
+| 모델이 배우는 과정 | 같은 고객 지도에서 모델마다 경계를 그려 가는 과정, 첫 질문 고르기 | [src/steps/visualize_models.py](../src/steps/visualize_models.py) | [페이지](model_visual.html), [그림](../figures/explain_learning_map.png) |
 | 프레임워크 비교 | 직접 만든 변환기 vs 내장 변환기, Pipeline 내부 호출, sklearn vs XGBoost | [src/experiments/compare_frameworks.py](../src/experiments/compare_frameworks.py) | [로그](../logs/compare_frameworks.log) |
 
 ## 전처리 → 학습 → 평가 흐름
