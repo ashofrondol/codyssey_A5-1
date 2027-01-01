@@ -1,16 +1,20 @@
 """신용 평가와 표 데이터 분류 계보 그림 (데이터·학습 없이 그림만 그린다).
 
-uv run python src/plot_lineage.py
+uv run python src/experiments/plot_lineage.py
 → figures/credit_lineage.png, logs/plot_lineage.log
 
 연도와 이름은 docs/07_terms_and_papers.md "관련 논문"과 docs/05_lineage.md에서
 원문(또는 서지 정보)으로 확인한 것만 넣었다. 빨간 테두리 + 굵은 글씨가 이 과제가 쓰는 기술이다.
 """
 
+import sys
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 
-from utils import Logger, pick_fonts, save_fig
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/를 찾는 길에 넣어 common을 부른다
+from common.utils import Logger, pick_fonts, save_fig
 
 HL = "#c62828"      # 이 과제가 쓰는 기술 (강조색)
 BASE = "#555555"    # 그 밖의 방법

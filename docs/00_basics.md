@@ -41,7 +41,7 @@ is_overdue   = 1  (credit_score가 하위 15% 기준 292점 미만이고, 무작
 
 ## 데이터 살펴보기와 불균형
 
-코드: [src/explore_data.py](../src/explore_data.py), 결과: [logs/explore_data.log](../logs/explore_data.log)
+코드: [src/steps/explore_data.py](../src/steps/explore_data.py), 결과: [logs/explore_data.log](../logs/explore_data.log)
 
 **불균형 데이터**는 한쪽 정답이 훨씬 적은 데이터다. 이 데이터는 연체(1)가 10,000명 중 1,201명(12.01%)뿐이다.
 
@@ -61,7 +61,7 @@ Test 2,000명 중 연체자는 240명이다. "모두 정상"이라고 찍는 게
 
 ## Train/Test 분할과 교차검증
 
-코드: [src/data.py](../src/data.py)
+코드: [src/common/data.py](../src/common/data.py)
 
 | 개념 | 쉬운 뜻 | 이 저장소 |
 |---|---|---|
@@ -106,7 +106,7 @@ R. Kohavi, "A Study of Cross-Validation and Bootstrap for Accuracy Estimation an
 
 ## 전처리 파이프라인과 데이터 누수
 
-코드: [src/preprocess.py](../src/preprocess.py), 점검: [src/check_pipeline.py](../src/check_pipeline.py) → [logs/check_pipeline.log](../logs/check_pipeline.log)
+코드: [src/common/preprocess.py](../src/common/preprocess.py), 점검: [src/steps/check_pipeline.py](../src/steps/check_pipeline.py) → [logs/check_pipeline.log](../logs/check_pipeline.log)
 
 **전처리 단계**
 
@@ -132,16 +132,16 @@ R. Kohavi, "A Study of Cross-Validation and Bootstrap for Accuracy Estimation an
 - `pipe.predict(X_test)`는 그 값을 **적용만**(transform) 한다.
 - GridSearchCV와 cross_val_score는 fold마다 Pipeline을 새로 fit하므로, 쪽지시험 조각도 보지 않는다.
 
-`src/check_pipeline.py`의 1번 점검이 "Scaler가 기억한 평균 = Train 평균 ≠ 전체 평균"을 숫자로 확인한다.
+`src/steps/check_pipeline.py`의 1번 점검이 "Scaler가 기억한 평균 = Train 평균 ≠ 전체 평균"을 숫자로 확인한다.
 
 ## 직접 해 보는 순서
 
-1. `uv run python src/data_gen.py`로 데이터를 만들고 `src/explore_data.py` 로그를 읽는다. 생성 공식과 상관계수가 맞는지 본다.
-2. `src/run_baseline.py`를 돌리고 규칙을 하나씩 바꿔 본다. 어떤 규칙이 Precision을 올리고 어떤 규칙이 FP만 늘리는지 본다.
-3. `src/check_pipeline.py`로 누수 점검을 읽고, 일부러 `scaler.fit(전체 데이터)`처럼 틀리게 바꿔 숫자가 어떻게 달라지는지 본다.
-4. `src/run_regression.py`의 계수 그래프를 보며 [규제가 계수를 줄이는 방식](01_models.md#숫자로-따라가기-규제가-계수를-줄이는-방식)을 읽는다.
-5. `src/run_classification.py`의 혼동 행렬과 ROC 곡선을 보며 [실험 결과](02_results.md)를 읽는다.
-6. `src/run_policy.py`에서 비용(5:1)을 10:1, 2:1로 바꿔 임계값이 어떻게 움직이는지 본다.
+1. `uv run python src/data_gen.py`로 데이터를 만들고 `src/steps/explore_data.py` 로그를 읽는다. 생성 공식과 상관계수가 맞는지 본다.
+2. `src/steps/run_baseline.py`를 돌리고 규칙을 하나씩 바꿔 본다. 어떤 규칙이 Precision을 올리고 어떤 규칙이 FP만 늘리는지 본다.
+3. `src/steps/check_pipeline.py`로 누수 점검을 읽고, 일부러 `scaler.fit(전체 데이터)`처럼 틀리게 바꿔 숫자가 어떻게 달라지는지 본다.
+4. `src/steps/run_regression.py`의 계수 그래프를 보며 [규제가 계수를 줄이는 방식](01_models.md#숫자로-따라가기-규제가-계수를-줄이는-방식)을 읽는다.
+5. `src/steps/run_classification.py`의 혼동 행렬과 ROC 곡선을 보며 [실험 결과](02_results.md)를 읽는다.
+6. `src/steps/run_policy.py`에서 비용(5:1)을 10:1, 2:1로 바꿔 임계값이 어떻게 움직이는지 본다.
 
 ---
 

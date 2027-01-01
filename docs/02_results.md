@@ -23,7 +23,7 @@
 
 ## 분류 지표 읽는 법
 
-코드: [src/metrics.py](../src/metrics.py), [src/run_classification.py](../src/run_classification.py)
+코드: [src/common/metrics.py](../src/common/metrics.py), [src/steps/run_classification.py](../src/steps/run_classification.py)
 
 **혼동 행렬** (Confusion Matrix) — 연체를 Positive(1)로 둔다.
 
@@ -64,7 +64,7 @@ AUC는 임계값과 상관없이 "순서를 잘 매기는가"를 보므로, 불�
 
 ## 규칙 기반 베이스라인 만들기
 
-코드: [src/baseline.py](../src/baseline.py), [src/run_baseline.py](../src/run_baseline.py)
+코드: [src/common/baseline.py](../src/common/baseline.py), [src/steps/run_baseline.py](../src/steps/run_baseline.py)
 
 **베이스라인**은 "최소한 이것보다는 잘해야 한다"는 비교 기준이다. 사람이 상식으로 if-else 규칙을 만든다.
 
@@ -114,7 +114,7 @@ Test 2,000건, 확률 모델은 임계값 0.5로 판정했다. 베이스라인�
 - **명세 예시의 규칙 4개**(카드 과다 보유 포함)는 F1 0.3226, AUC 0.6985였다([logs/baseline.log](../logs/baseline.log)). 이것과 비교하면 ML의 F1 향상은 +94%다. 이 저장소의 규칙 6개는 연체·소득·부채를 조합해 예시보다 훨씬 강한 베이스라인이다. 그래서 향상 폭이 명세 예시(약 60%)보다 작게 나왔다.
 - **어떤 모델도 Precision 0.8을 넘기 어렵다.** 생성 코드는 `credit_score` < 292인 고객 중 무작위로 80%만 연체로 둔다. 진짜 `credit_score`를 알아도 Precision 0.80, F1 0.889가 한계다.
 
-**규칙별 기여** (Test, 처음 걸린 규칙 기준. [src/baseline.py](../src/baseline.py))
+**규칙별 기여** (Test, 처음 걸린 규칙 기준. [src/common/baseline.py](../src/common/baseline.py))
 
 | 규칙 | 내용 | 걸린 고객 | 그중 실제 연체 | 적중률 |
 |---|---|---|---|---|
@@ -253,7 +253,7 @@ R6(과소비)은 81명을 거절해 1명만 맞혔다. 카드 수와 소비 점�
 
 **왜 Test에는 적용하지 않나?**
 - Test는 "실제 은행에 오는 고객"을 흉내 낸다. 실제 고객 중 연체자는 12%다. 가짜 연체자를 섞어 50%로 만들면 Precision, Accuracy가 실제와 다른 세상의 숫자가 된다.
-- SMOTE의 가짜 점은 학습 데이터로 만든 것이다. 그것이 검증에 들어가면 학습 데이터를 다시 채점하는 셈이라 점수가 부풀려진다. `src/check_pipeline.py` 5번 점검이 이것을 숫자로 보인다.
+- SMOTE의 가짜 점은 학습 데이터로 만든 것이다. 그것이 검증에 들어가면 학습 데이터를 다시 채점하는 셈이라 점수가 부풀려진다. `src/steps/check_pipeline.py` 5번 점검이 이것을 숫자로 보인다.
 - imblearn의 Pipeline은 샘플러를 `fit` 때만 실행하고 `predict` 때는 건너뛴다. 그래서 Pipeline 안에 넣으면 자동으로 Train에만 적용된다.
 
 **SMOTE를 숫자로**: Train 연체자 961명, 정상 7,039명이면 둘을 같게 맞추려고 가짜 연체자 7,039 − 961 = **6,078명**을 만든다(교차 검증 중에는 학습 fold 안에서만). 가짜 한 명은 "연체자 + (이웃 연체자 − 연체자) × 0\~1 사이 난수"다.

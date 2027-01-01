@@ -7,12 +7,14 @@
 - HistGradientBoosting (balanced, GridSearchCV): 부스팅 앙상블
 하이퍼파라미터는 Train 8,000건 안의 5-fold CV(scoring=roc_auc)로만 고르고, Test 2,000건은 마지막 평가에 한 번만 쓴다.
 
-실행: uv run python src/run_classification.py
+실행: uv run python src/steps/run_classification.py
 → logs/classification.log, figures/clf_*.png, results/classification.json, models/*.joblib
 """
 
 import json
+import sys
 import time
+from pathlib import Path
 
 import joblib
 import matplotlib.pyplot as plt
@@ -29,12 +31,13 @@ from sklearn.metrics import ConfusionMatrixDisplay, confusion_matrix, roc_curve
 from sklearn.model_selection import GridSearchCV, cross_val_score, cross_validate
 from sklearn.tree import DecisionTreeClassifier
 
-from baseline import predict_frame, rule_hits
-from config import FEATURE_KO, FEATURES, MODEL_DIR, REG_TARGET, RESULT_DIR, SEED
-from data import cv_splitter, load_data, split_data
-from metrics import clf_metrics
-from preprocess import make_pipeline
-from utils import Logger, df_to_markdown, save_fig
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/를 찾는 길에 넣어 common을 부른다
+from common.baseline import predict_frame, rule_hits
+from common.config import FEATURE_KO, FEATURES, MODEL_DIR, REG_TARGET, RESULT_DIR, SEED
+from common.data import cv_splitter, load_data, split_data
+from common.metrics import clf_metrics
+from common.preprocess import make_pipeline
+from common.utils import Logger, df_to_markdown, save_fig
 
 # GridSearchCV 탐색 공간: 파라미터당 후보 5개 이하, 총 조합 100개 이하 (명세 가이드)
 GRIDS = {

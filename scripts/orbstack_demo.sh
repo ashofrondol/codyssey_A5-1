@@ -52,7 +52,7 @@ demo_steps() {
 }
 
 full_steps() {
-  step '계보 그림' 'uv run python src/plot_lineage.py'
+  step '계보 그림' 'uv run python src/experiments/plot_lineage.py'
 }
 
 serve_app() {

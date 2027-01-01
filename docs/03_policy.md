@@ -17,7 +17,7 @@
 
 ## 임계값과 승인/보류/거절 정책
 
-모델은 연체 확률만 낸다. 임계값은 비즈니스 비용으로 정한다. 출처: [logs/policy.log](../logs/policy.log), 코드: [src/run_policy.py](../src/run_policy.py)
+모델은 연체 확률만 낸다. 임계값은 비즈니스 비용으로 정한다. 출처: [logs/policy.log](../logs/policy.log), 코드: [src/steps/run_policy.py](../src/steps/run_policy.py)
 
 **오탐과 미탐 중 무엇이 더 심각한가**
 - 미탐(연체자를 승인)은 빌려준 원금을 잃는다.
@@ -30,7 +30,7 @@
 | 0.50 (기본값) | 27 | 226 | 361 | 0.8875 | 0.4852 | 0.6274 |
 | 0.52 (Train OOF 비용 최소) | 29 | 215 | 360 | 0.8792 | 0.4953 | 0.6336 |
 
-`class_weight='balanced'`가 이미 연체 쪽에 4.16 / 0.57 ≈ 7.3배 가중치를 주고 있다. 그래서 비용 5:1의 최적 임계값이 0.5 근처(0.52)로 나왔다. 비용 비율이 바뀌면 `src/run_policy.py`의 `COST_FN`, `COST_FP`만 고쳐 다시 돌리면 된다.
+`class_weight='balanced'`가 이미 연체 쪽에 4.16 / 0.57 ≈ 7.3배 가중치를 주고 있다. 그래서 비용 5:1의 최적 임계값이 0.5 근처(0.52)로 나왔다. 비용 비율이 바뀌면 `src/steps/run_policy.py`의 `COST_FN`, `COST_FP`만 고쳐 다시 돌리면 된다.
 
 **3구간 정책** (Train OOF로 정하고 Test에 적용)
 
@@ -108,7 +108,7 @@ C. Elkan, "The Foundations of Cost-Sensitive Learning", *IJCAI* 2001. [저자 PD
 
 ### 보너스 1. Custom Transformer 구현
 
-- [x] `BaseEstimator`, `TransformerMixin`을 상속한 `FinanceFeatureEngineer` → [src/features.py](../src/features.py)
+- [x] `BaseEstimator`, `TransformerMixin`을 상속한 `FinanceFeatureEngineer` → [src/common/features.py](../src/common/features.py)
 
 부채 금액(소득 × 부채 비율), 가처분 소득(소득 × (1 − 부채 비율)), 연체 경험 여부, 나이대(범주형 문자열)를 만든다. `get_params`, `set_params`, `clone`, `get_feature_names_out`이 동작하고, GridSearchCV 안에서도 쓸 수 있다([logs/check_pipeline.log](../logs/check_pipeline.log) 6번).
 
@@ -122,7 +122,7 @@ C. Elkan, "The Foundations of Cost-Sensitive Learning", *IJCAI* 2001. [저자 PD
 
 정답이 원본 변수의 **선형 합**으로 만들어져서, 곱셈으로 만든 파생변수(부채 금액)나 나이대는 새 정보를 주지 않는다. 그래서 최종 모델에는 넣지 않았다. 파생변수 생성기는 "범주형 인코딩 단계가 실제로 동작하는지"를 보이는 데 썼다.
 
-**Transformer를 만들 때의 약속** ([src/features.py](../src/features.py))
+**Transformer를 만들 때의 약속** ([src/common/features.py](../src/common/features.py))
 
 - `BaseEstimator`를 상속하면 `get_params()`, `set_params()`, `clone()`이 자동으로 된다. 그래서 GridSearchCV가 복사해 fold마다 새로 fit할 수 있다.
 - `TransformerMixin`을 상속하면 `fit_transform()`이 생긴다.
@@ -135,7 +135,7 @@ C. Elkan, "The Foundations of Cost-Sensitive Learning", *IJCAI* 2001. [저자 PD
 
 ### 보너스 3. Learning Curve 분석
 
-- [x] Train 크기를 128 → 6,400건으로 늘리며 학습/검증 점수를 그렸다. → [src/run_bonus.py](../src/run_bonus.py)
+- [x] Train 크기를 128 → 6,400건으로 늘리며 학습/검증 점수를 그렸다. → [src/steps/run_bonus.py](../src/steps/run_bonus.py)
 
 ![Learning Curve](../figures/bonus_learning_curve.png)
 

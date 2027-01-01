@@ -114,6 +114,7 @@
 - **선택지**: 선형 모델이 맞을 것이라 믿고 정하기 / 더 복잡한 앙상블을 쓰기 / 같은 조건으로 비교해서 고르기.
 - **정한 것**: **비교해서 골랐다.** 로지스틱 회귀, 결정 트리, Random Forest, HistGradientBoosting을 같은 Train과 같은 5-fold로 튜닝하고 CV AUC가 가장 높은 것을 쓴다. Test 점수는 고르는 데 쓰지 않는다. 회귀의 Alpha도 같은 방법(CV RMSE)으로 골랐다.
 - **확인한 결과**: 로지스틱 회귀가 CV AUC 0.9539로 1등이었다(HistGradientBoosting 0.9515, Random Forest 0.9480, 결정 트리 0.9360). 회귀에서는 Ridge의 Alpha 1(CV RMSE 29.584)과 Lasso의 Alpha 0.1(29.577)이 골라졌다. Ridge는 0.01\~10이 사실상 동점이고, Ridge와 Lasso의 차이도 0.007점뿐이다. 저장한 모델은 Ridge인데, Lasso를 이겨서가 아니라 코드에서 Ridge로 정해 둔 것이다. 잔차의 표준편차 30.1은 데이터에 섞인 노이즈 30과 거의 같았다.
+- **추가 확인**: 후보와 범위를 사람이 정했으므로, 작은 AutoML을 직접 만들어 다시 찾아봤다. 네 가지 탐색을 5번씩 돌린 20번 모두 로지스틱 회귀를 골랐다([추가 수행: AutoML](docs/08_automl.md)).
 
 ### 결정 7. 확률을 어떻게 대출 결정으로 바꿀까
 
@@ -226,6 +227,7 @@ GridSearchCV(5-fold)로 튜닝한 모델끼리 비교했다.
 | [5. 계보와 후속 방법](docs/05_lineage.md) | 전문가 규칙에서 스코어카드, 앙상블까지의 흐름과 이 과제의 한계를 푸는 방법 |
 | [6. 코드 흐름과 명세 대조](docs/06_code_and_spec.md) | 전처리 → 학습 → 평가 구조, 누수 방지 위치, 저장한 모델 쓰기, 명세 기준별 결과와 모호한 점 |
 | [7. 용어와 논문](docs/07_terms_and_papers.md) | 핵심 개념 표, 복습 질문, 논문 목록, 참고 자료 |
+| [8. 추가 수행: AutoML](docs/08_automl.md) | AutoML 라이브러리의 원리, 허용된 라이브러리만으로 만든 작은 AutoML, 지금 모델과의 비교 |
 
 ## 요구 사항별 위치
 
@@ -234,9 +236,9 @@ GridSearchCV(5-fold)로 튜닝한 모델끼리 비교했다.
 | 명세 요구 사항 | 있는 곳 |
 |---|---|
 | 데이터 생성 코드로 `finance_data.csv` 생성 (10,000건) | [src/data_gen.py](src/data_gen.py), [logs/explore_data.log](logs/explore_data.log) |
-| if-else 규칙 기반 베이스라인과 지표 | [src/baseline.py](src/baseline.py), [logs/baseline.log](logs/baseline.log) |
+| if-else 규칙 기반 베이스라인과 지표 | [src/common/baseline.py](src/common/baseline.py), [logs/baseline.log](logs/baseline.log) |
 | 베이스라인 vs ML 성능 비교표 | [성능 비교 리포트](docs/02_results.md#성능-비교-리포트-베이스라인-vs-머신러닝) |
-| `Pipeline`/`ColumnTransformer` 전처리 모듈화, Train에서만 fit | [src/preprocess.py](src/preprocess.py), [src/check_pipeline.py](src/check_pipeline.py), [logs/check_pipeline.log](logs/check_pipeline.log) |
+| `Pipeline`/`ColumnTransformer` 전처리 모듈화, Train에서만 fit | [src/common/preprocess.py](src/common/preprocess.py), [src/steps/check_pipeline.py](src/steps/check_pipeline.py), [logs/check_pipeline.log](logs/check_pipeline.log) |
 | 불균형 처리, 연체 확률, Confusion Matrix, ROC-AUC | [연체 위험 예측 (분류)](docs/02_results.md#연체-위험-예측-분류), [figures/clf_confusion_matrix.png](figures/clf_confusion_matrix.png), [figures/clf_roc_curve.png](figures/clf_roc_curve.png) |
 | Ridge/Lasso Alpha별 계수 변화 그래프, RMSE·MAE·R² | [신용 점수 예측 (회귀)](docs/02_results.md#신용-점수-예측-회귀), [figures/regression_coef_path.png](figures/regression_coef_path.png) |
 | 앙상블 + GridSearchCV, 특징 중요도 | [앙상블과 특징 중요도](docs/02_results.md#앙상블과-특징-중요도), [figures/clf_feature_importance.png](figures/clf_feature_importance.png) |
@@ -247,34 +249,39 @@ GridSearchCV(5-fold)로 튜닝한 모델끼리 비교했다.
 
 ```
 codyssey_A5-1/
-├── src/                      # 모든 코드 (저장소 맨 위에서 `uv run python src/<파일>.py`로 실행)
-│   ├── config.py             #   공통: 경로(저장소 맨 위 기준), SEED=42, 변수 이름
-│   ├── data.py               #   공통: load_data, split_data(8:2 층화), cv_splitter(5-fold)
-│   ├── preprocess.py         #   공통: build_preprocessor(ColumnTransformer), make_pipeline(전처리 + [SMOTE] + 모델)
-│   ├── features.py           #   공통: 보너스 1 FinanceFeatureEngineer(BaseEstimator)
-│   ├── baseline.py           #   공통: if-else 규칙 6개
-│   ├── metrics.py            #   공통: 분류·회귀 지표
-│   ├── utils.py              #   공통: 로그, 그림 설정(Arial+AppleGothic 글꼴, 로그 축 눈금), 마크다운 표
-│   ├── data_gen.py           #   명세 제공 데이터 생성 코드 (내용은 그대로, PDF에서 복사할 때 생긴 줄 끝 공백만 없음)
-│   ├── explore_data.py       #   0. 데이터 탐색
-│   ├── run_baseline.py       #   1. 규칙 기반 베이스라인
-│   ├── check_pipeline.py     #   2. 누수·전처리 점검
-│   ├── run_regression.py     #   3. 회귀 (Ridge, Lasso)
-│   ├── run_classification.py #   4. 분류 (불균형, 앙상블, GridSearchCV)
-│   ├── run_policy.py         #   5. 임계값과 정책
-│   ├── run_bonus.py          #   보너스 1, 3
-│   ├── explain_models.py     #   모델 구조와 동작 그림 (고객 한 명 따라가기)
-│   ├── compare_frameworks.py #   실제 프레임워크와 비교 (run_all에는 없음, uv run --extra compare로 실행)
-│   ├── plot_lineage.py       #   신용 평가 계보 그림 (run_all에는 없음, 데이터 없이 그림만)
-│   ├── run_all.py            #   위 단계를 순서대로 실행
-│   └── predict.py            #   저장한 모델로 새 고객 판정
-├── finance_data.csv          # 생성 데이터 (저장소 맨 위에 생김, *.csv라 git 제외)
-├── models/                   # 저장한 모델(joblib), 메타데이터, 정책
-├── results/                  # 스크립트가 남긴 숫자(JSON)
-├── logs/                     # 실행 로그
-├── figures/                  # 그림
-├── docs/                     # 공부용 문서 00_*.md ~ 07_*.md, 발표 슬라이드 presentation.html
-├── setup.sh            # 준비 스크립트 (source ./setup.sh)
+├── src/                            # 모든 코드 (저장소 맨 위에서 실행)
+│   ├── data_gen.py                 # 명세 제공 데이터 생성 코드 (내용은 그대로, PDF에서 복사할 때 생긴 줄 끝 공백만 없음)
+│   ├── run_all.py                  # steps/를 순서대로 실행
+│   ├── predict.py                  # 저장한 모델로 새 고객 판정
+│   ├── common/                     # 여러 스크립트가 함께 쓰는 부품
+│   │   ├── config.py               #   경로(저장소 맨 위 기준), SEED=42, 변수 이름
+│   │   ├── data.py                 #   load_data, split_data(8:2 층화), cv_splitter(5-fold)
+│   │   ├── preprocess.py           #   build_preprocessor(ColumnTransformer), make_pipeline(전처리 + [SMOTE] + 모델)
+│   │   ├── features.py             #   보너스 1 FinanceFeatureEngineer(BaseEstimator)
+│   │   ├── baseline.py             #   if-else 규칙 6개
+│   │   ├── metrics.py              #   분류·회귀 지표
+│   │   └── utils.py                #   로그, 그림 설정(Arial+AppleGothic 글꼴, 로그 축 눈금), 마크다운 표
+│   ├── steps/                      # run_all.py가 차례로 실행하는 단계
+│   │   ├── explore_data.py         #   0. 데이터 탐색
+│   │   ├── run_baseline.py         #   1. 규칙 기반 베이스라인
+│   │   ├── check_pipeline.py       #   2. 누수·전처리 점검
+│   │   ├── run_regression.py       #   3. 회귀 (Ridge, Lasso)
+│   │   ├── run_classification.py   #   4. 분류 (불균형, 앙상블, GridSearchCV)
+│   │   ├── run_policy.py           #   5. 임계값과 정책
+│   │   ├── run_bonus.py            #   보너스 1, 3
+│   │   └── explain_models.py       #   모델 구조와 동작 그림 (고객 한 명 따라가기)
+│   └── experiments/                # 필수 과정 밖의 비교 실험 (하나씩 따로 실행)
+│       ├── compare_frameworks.py   #   실제 프레임워크와 비교 (uv run --extra compare로 실행)
+│       ├── plot_lineage.py         #   신용 평가 계보 그림
+│       ├── mini_automl.py          #   추가 수행: scikit-learn만으로 만든 작은 AutoML
+│       └── run_automl.py           #   추가 수행: 탐색 방법 비교, 지금 모델과 비교
+├── finance_data.csv                # 생성 데이터 (저장소 맨 위에 생김, *.csv라 git 제외)
+├── models/                         # 저장한 모델(joblib), 메타데이터, 정책
+├── results/                        # 스크립트가 남긴 숫자(JSON)
+├── logs/                           # 실행 로그
+├── figures/                        # 그림
+├── docs/                           # 공부용 문서 00_*.md ~ 08_*.md, 발표 슬라이드 presentation.html
+├── setup.sh                        # 준비 스크립트 (source ./setup.sh)
 ├── pyproject.toml, uv.lock, requirements.txt
 └── README.md
 ```
@@ -333,7 +340,7 @@ pip install -r requirements.txt
 
 ## 실행 방법
 
-모든 코드는 `src/`에 있고, 명령은 **저장소 맨 위 폴더에서** 실행한다. `src/data_gen.py`는 명세 원본 코드라 실행한 폴더에 `finance_data.csv`를 만든다. 그래서 맨 위에서 실행해야 데이터가 맨 위에 생기고, 다른 스크립트가 그 파일을 읽는다(`src/run_all.py`는 자동으로 맨 위에서 실행한다). `logs/`, `figures/`, `models/`, `results/`는 `src/config.py`가 저장소 맨 위 기준으로 정하므로 어디서 실행해도 같은 곳에 생긴다. pip으로 설치했다면 가상 환경을 켠 뒤 `uv run`을 빼고 `python ...`으로 실행한다.
+모든 코드는 `src/`에 있고, 명령은 **저장소 맨 위 폴더에서** 실행한다. `src/data_gen.py`는 명세 원본 코드라 실행한 폴더에 `finance_data.csv`를 만든다. 그래서 맨 위에서 실행해야 데이터가 맨 위에 생기고, 다른 스크립트가 그 파일을 읽는다(`src/run_all.py`는 자동으로 맨 위에서 실행한다). `logs/`, `figures/`, `models/`, `results/`는 `src/common/config.py`가 저장소 맨 위 기준으로 정하므로 어디서 실행해도 같은 곳에 생긴다. pip으로 설치했다면 가상 환경을 켠 뒤 `uv run`을 빼고 `python ...`으로 실행한다.
 
 ```bash
 uv run python src/run_all.py
@@ -344,16 +351,16 @@ uv run python src/run_all.py
 | 순서 | 명령 | 하는 일 | 결과 |
 |---|---|---|---|
 | 1 | `uv run python src/data_gen.py` | 명세 코드로 데이터 생성 | `finance_data.csv` (git 제외) |
-| 2 | `uv run python src/explore_data.py` | 기본 통계, 불균형, Accuracy의 함정 | `logs/explore_data.log`, `figures/data_overview.png` |
-| 3 | `uv run python src/run_baseline.py` | 규칙 기반 베이스라인 | `logs/baseline.log`, `results/baseline.json` |
-| 4 | `uv run python src/check_pipeline.py` | 누수·대치·인코딩·SMOTE 점검 | `logs/check_pipeline.log` |
-| 5 | `uv run python src/run_regression.py` | Ridge/Lasso, 계수 그래프 | `logs/regression.log`, `figures/regression_*.png`, `models/credit_score_ridge.joblib` |
-| 6 | `uv run python src/run_classification.py` | 분류 모델 7종, GridSearchCV, 혼동 행렬, ROC, 특징 중요도 | `logs/classification.log`, `figures/clf_*.png`, `models/overdue_*.joblib` |
-| 7 | `uv run python src/run_policy.py` | 임계값과 3구간 정책 (6 다음에 실행) | `logs/policy.log`, `figures/policy_threshold.png`, `models/policy.json` |
-| 8 | `uv run python src/run_bonus.py` | 파생변수 효과, Learning Curve (6 다음에 실행) | `logs/bonus.log`, `figures/bonus_learning_curve.png` |
-| 9 | `uv run python src/explain_models.py` | 고객 한 명으로 모델 동작 따라가기 (6, 7 다음에 실행) | `logs/explain_models.log`, `figures/explain_*.png` |
+| 2 | `uv run python src/steps/explore_data.py` | 기본 통계, 불균형, Accuracy의 함정 | `logs/explore_data.log`, `figures/data_overview.png` |
+| 3 | `uv run python src/steps/run_baseline.py` | 규칙 기반 베이스라인 | `logs/baseline.log`, `results/baseline.json` |
+| 4 | `uv run python src/steps/check_pipeline.py` | 누수·대치·인코딩·SMOTE 점검 | `logs/check_pipeline.log` |
+| 5 | `uv run python src/steps/run_regression.py` | Ridge/Lasso, 계수 그래프 | `logs/regression.log`, `figures/regression_*.png`, `models/credit_score_ridge.joblib` |
+| 6 | `uv run python src/steps/run_classification.py` | 분류 모델 7종, GridSearchCV, 혼동 행렬, ROC, 특징 중요도 | `logs/classification.log`, `figures/clf_*.png`, `models/overdue_*.joblib` |
+| 7 | `uv run python src/steps/run_policy.py` | 임계값과 3구간 정책 (6 다음에 실행) | `logs/policy.log`, `figures/policy_threshold.png`, `models/policy.json` |
+| 8 | `uv run python src/steps/run_bonus.py` | 파생변수 효과, Learning Curve (6 다음에 실행) | `logs/bonus.log`, `figures/bonus_learning_curve.png` |
+| 9 | `uv run python src/steps/explain_models.py` | 고객 한 명으로 모델 동작 따라가기 (6, 7 다음에 실행) | `logs/explain_models.log`, `figures/explain_*.png` |
 
-계보 그림([신용 평가와 표 데이터 분류의 계보](docs/05_lineage.md#신용-평가와-표-데이터-분류의-계보-이-과제의-방법은-어디쯤인가))은 `run_all`에 없고 데이터·학습 없이 따로 만든다: `uv run python src/plot_lineage.py` → `figures/credit_lineage.png`, `logs/plot_lineage.log`.
+계보 그림([신용 평가와 표 데이터 분류의 계보](docs/05_lineage.md#신용-평가와-표-데이터-분류의-계보-이-과제의-방법은-어디쯤인가))은 `run_all`에 없고 데이터·학습 없이 따로 만든다: `uv run python src/experiments/plot_lineage.py` → `figures/credit_lineage.png`, `logs/plot_lineage.log`.
 
 GridSearchCV가 시간의 대부분을 쓴다. 다른 작업으로 바쁜 이 컴퓨터에서 전체 8분이 걸렸고, 한가한 컴퓨터에서는 더 빨리 끝난다.
 
@@ -378,9 +385,15 @@ uv run python src/predict.py --age 35 --annual_income 3200 --debt_ratio 0.85 --o
 - 학습 데이터 범위 밖의 값(예: 연체 7회, Train 최대는 4회)은 판정은 하되 "예측을 믿기 어렵다"는 경고를 먼저 출력한다.
 - 데이터나 저장한 모델이 없으면 Python 오류 대신 먼저 실행할 명령을 알려 준다. 다른 스크립트도 같다.
 
+**추가 수행 (AutoML 비교)**: 위 단계를 마친 뒤 따로 실행한다. 이 컴퓨터에서 약 8분 걸렸다. 설명은 [docs/08_automl.md](docs/08_automl.md)에 있다.
+
+```bash
+uv run python src/experiments/run_automl.py
+```
+
 **재현 방법 (Seed)**
 - 데이터: `src/data_gen.py`의 `np.random.seed(42)`. 누가 실행해도 같은 파일(연체 1,201건)이 나온다.
 - 분할: `train_test_split(..., random_state=42, stratify=is_overdue)`. 회귀와 분류가 **같은 행**을 Train/Test로 쓴다.
-- 교차검증: 분류는 `StratifiedKFold(5, shuffle=True, random_state=42)`, 회귀는 `KFold(5, shuffle=True, random_state=42)`. 모든 스크립트가 `src/data.py`의 `cv_splitter()`로 같은 fold를 쓴다.
-- 모델, SMOTE, 순열 중요도: `random_state=42`. 설정은 [src/config.py](src/config.py)에 모았다.
+- 교차검증: 분류는 `StratifiedKFold(5, shuffle=True, random_state=42)`, 회귀는 `KFold(5, shuffle=True, random_state=42)`. 모든 스크립트가 `src/common/data.py`의 `cv_splitter()`로 같은 fold를 쓴다.
+- 모델, SMOTE, 순열 중요도: `random_state=42`. 설정은 [src/common/config.py](src/common/config.py)에 모았다.
 - 같은 명령을 다시 실행하면 로그의 숫자가 그대로 나온다. 실행 시간(초, ms)만 컴퓨터 상태에 따라 다르다.

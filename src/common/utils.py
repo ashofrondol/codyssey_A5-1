@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.ticker import FuncFormatter
 
-from config import FIG_DIR, LOG_DIR
+from common.config import FIG_DIR, LOG_DIR
 
 # 영문·숫자·기호(<, [ ] 등)는 Arial, 한글은 AppleGothic으로 그린다(글자마다 앞 글꼴에 없으면 다음 글꼴).
 # AppleGothic만 쓰면 <=, [ ]가 〈=, 〔 〕처럼 보인다. 마이너스 기호는 일반 하이픈으로 그려 깨지지 않게 한다.

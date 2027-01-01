@@ -2,7 +2,7 @@
 
 핵심 개념을 한 줄 뜻과 이 데이터의 숫자로 훑어보고, 복습 질문으로 확인하고, 각 방법이 처음 나온 논문을 찾을 수 있다.
 
-[← 이전: 코드 흐름과 명세 대조](06_code_and_spec.md) · [README](../README.md)
+[← 이전: 코드 흐름과 명세 대조](06_code_and_spec.md) · [README](../README.md) · [다음: 추가 수행 AutoML →](08_automl.md)
 
 ## 목차
 
@@ -44,7 +44,7 @@
 
 | 질문 | 짧은 답 |
 |---|---|
-| 전처리→학습→평가를 어떻게 나눴나? | `src/data.py`(읽기·분할) → `src/preprocess.py`(전처리 Pipeline) → `src/run_*.py`(모델별 학습·평가). 회귀와 분류가 같은 분할, 같은 전처리 함수를 쓰고 맨 끝 모델만 다르다 |
+| 전처리→학습→평가를 어떻게 나눴나? | `src/common/data.py`(읽기·분할) → `src/common/preprocess.py`(전처리 Pipeline) → `src/run_*.py`(모델별 학습·평가). 회귀와 분류가 같은 분할, 같은 전처리 함수를 쓰고 맨 끝 모델만 다르다 |
 | fit은 어디서? | `make_pipeline(...).fit(X_train, y_train)`과 GridSearchCV 안. Test에는 `predict`/`predict_proba`만 부른다 |
 | 왜 Accuracy가 아니라 F1과 AUC인가? | 모두 정상이라고 찍어도 Accuracy 0.88이지만 Recall 0, F1 0, AUC 0.5다 |
 | L1과 L2의 차이를 어떻게 확인했나? | Lasso는 α = 1에서 생성 공식에 없는 세 변수의 계수가 정확히 0. Ridge는 α = 1,000,000에서도 0이 아니다 |
@@ -59,22 +59,22 @@
 
 | 방법 | 코드 위치 | 원 논문 | 원문 확인 | 발췌가 있는 곳 |
 |---|---|---|---|---|
-| Ridge 회귀 | `Ridge` ([src/run_regression.py](../src/run_regression.py)), 로지스틱 회귀의 L2 벌점(C) | Hoerl & Kennard 1970 | 확인 (초록, 0절) | [모델 구조 2](01_models.md#ridge-회귀-1970) |
-| Lasso | `Lasso` ([src/run_regression.py](../src/run_regression.py)) | Tibshirani 1996 | 확인 | [모델 구조 2](01_models.md#lasso-1996) |
-| 로지스틱 회귀 | `LogisticRegression` ([src/run_classification.py](../src/run_classification.py)) | Cox 1958 | 못 함 (요약만) | [모델 구조 2](01_models.md#로지스틱-회귀-1958) |
+| Ridge 회귀 | `Ridge` ([src/steps/run_regression.py](../src/steps/run_regression.py)), 로지스틱 회귀의 L2 벌점(C) | Hoerl & Kennard 1970 | 확인 (초록, 0절) | [모델 구조 2](01_models.md#ridge-회귀-1970) |
+| Lasso | `Lasso` ([src/steps/run_regression.py](../src/steps/run_regression.py)) | Tibshirani 1996 | 확인 | [모델 구조 2](01_models.md#lasso-1996) |
+| 로지스틱 회귀 | `LogisticRegression` ([src/steps/run_classification.py](../src/steps/run_classification.py)) | Cox 1958 | 못 함 (요약만) | [모델 구조 2](01_models.md#로지스틱-회귀-1958) |
 | 결정 트리 | `DecisionTreeClassifier` | Breiman 외 1984 (CART, 책) | 못 함 (요약만) | [모델 구조 3](01_models.md#결정-트리-cart-1984) |
 | 배깅 | Random Forest 안의 복원 추출 | Breiman 1996 | 확인 | [모델 구조 4](01_models.md#배깅-1996) |
 | Random Forest | `RandomForestClassifier` | Breiman 2001 | 확인 | [모델 구조 4](01_models.md#random-forest-2001) |
-| 그래디언트 부스팅 | `HistGradientBoostingClassifier`, `GradientBoostingClassifier`([src/compare_frameworks.py](../src/compare_frameworks.py)) | Friedman 2001 | 확인 (초록, 4.1절, 5절) | [모델 구조 5](01_models.md#그래디언트-부스팅-2001) |
+| 그래디언트 부스팅 | `HistGradientBoostingClassifier`, `GradientBoostingClassifier`([src/experiments/compare_frameworks.py](../src/experiments/compare_frameworks.py)) | Friedman 2001 | 확인 (초록, 4.1절, 5절) | [모델 구조 5](01_models.md#그래디언트-부스팅-2001) |
 | 히스토그램 분할 | `HistGradientBoostingClassifier` | Ke 외 2017 (LightGBM) | 확인 | [프레임워크 비교 4](04_frameworks.md#히스토그램-방식-부스팅-lightgbm-2017) |
-| XGBoost (비교 실험만) | `xgboost.XGBClassifier` ([src/compare_frameworks.py](../src/compare_frameworks.py)) | Chen & Guestrin 2016 | 확인 | [프레임워크 비교 4](04_frameworks.md#xgboost-2016-비교-실험에서만-사용) |
+| XGBoost (비교 실험만) | `xgboost.XGBClassifier` ([src/experiments/compare_frameworks.py](../src/experiments/compare_frameworks.py)) | Chen & Guestrin 2016 | 확인 | [프레임워크 비교 4](04_frameworks.md#xgboost-2016-비교-실험에서만-사용) |
 | SMOTE | `imblearn.over_sampling.SMOTE` | Chawla 외 2002 | 확인 | [분류](02_results.md#smote-2002) |
-| 층화 k-fold 교차 검증 | `StratifiedKFold(5)` ([src/data.py](../src/data.py)) | Kohavi 1995 | 확인 | [성능 비교 리포트](00_basics.md#교차-검증-1995) |
+| 층화 k-fold 교차 검증 | `StratifiedKFold(5)` ([src/common/data.py](../src/common/data.py)) | Kohavi 1995 | 확인 | [성능 비교 리포트](00_basics.md#교차-검증-1995) |
 | ROC, AUC | `roc_auc_score`, `roc_curve` | Fawcett 2006 | 확인 | [분류](02_results.md#roc와-auc-2006) |
-| 비용 기준 임계값, 다시 가중하기 | `COST_FN`, `COST_FP` ([src/run_policy.py](../src/run_policy.py)), `class_weight` | Elkan 2001 | 확인 | [정책](03_policy.md#비용-기준-결정-elkan-2001) |
-| 순열 중요도 | `permutation_importance` ([src/run_classification.py](../src/run_classification.py)) | Breiman 2001, 10절 | 확인 | [특징 중요도](02_results.md#특징-중요도-순열-중요도와-불순도-중요도의-치우침) |
+| 비용 기준 임계값, 다시 가중하기 | `COST_FN`, `COST_FP` ([src/steps/run_policy.py](../src/steps/run_policy.py)), `class_weight` | Elkan 2001 | 확인 | [정책](03_policy.md#비용-기준-결정-elkan-2001) |
+| 순열 중요도 | `permutation_importance` ([src/steps/run_classification.py](../src/steps/run_classification.py)) | Breiman 2001, 10절 | 확인 | [특징 중요도](02_results.md#특징-중요도-순열-중요도와-불순도-중요도의-치우침) |
 | 불순도 중요도(MDI)의 치우침 | `feature_importances_` | Strobl 외 2007 | 초록만 확인 (PMC 전문 페이지) | [특징 중요도](02_results.md#특징-중요도-순열-중요도와-불순도-중요도의-치우침) |
-| 규칙 기반 베이스라인 | `rule_based_predict` ([src/baseline.py](../src/baseline.py)) | 특정 원 논문 없음 (실무의 전문가 규칙). 흐름은 [계보 절](05_lineage.md#신용-평가와-표-데이터-분류의-계보-이-과제의-방법은-어디쯤인가) | - | [성능 비교 리포트](02_results.md#계보에서-본-자리-전문가-규칙) |
+| 규칙 기반 베이스라인 | `rule_based_predict` ([src/common/baseline.py](../src/common/baseline.py)) | 특정 원 논문 없음 (실무의 전문가 규칙). 흐름은 [계보 절](05_lineage.md#신용-평가와-표-데이터-분류의-계보-이-과제의-방법은-어디쯤인가) | - | [성능 비교 리포트](02_results.md#계보에서-본-자리-전문가-규칙) |
 | 표준화, 결측 대치, 원-핫, Pipeline | `StandardScaler`, `SimpleImputer`, `OneHotEncoder`, `Pipeline` | 원 논문 없음. [scikit-learn 문서](https://scikit-learn.org/stable/modules/compose.html) | - | [모델 구조 1](01_models.md#1-전처리-원본-값--표준화-값), [Pipeline 내부](04_frameworks.md#3-pipeline이-fittransform-때-실제로-하는-일) |
 
 ## 참고 자료
@@ -99,4 +99,4 @@
 
 ---
 
-[← 이전: 코드 흐름과 명세 대조](06_code_and_spec.md) · [README](../README.md)
+[← 이전: 코드 흐름과 명세 대조](06_code_and_spec.md) · [README](../README.md) · [다음: 추가 수행 AutoML →](08_automl.md)

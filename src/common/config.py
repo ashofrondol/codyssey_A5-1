@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]   # 저장소 맨 위 (이 파일은 src/common/ 안에 있다)
 DATA_PATH = ROOT / "finance_data.csv"   # data_gen.py가 만드는 파일 (명세 코드 그대로라 맨 위 폴더에 생긴다)
 LOG_DIR = ROOT / "logs"
 FIG_DIR = ROOT / "figures"

@@ -1,20 +1,23 @@
 """1단계: 규칙 기반 베이스라인.
 
-if-else 규칙 6개(src/baseline.py)로 연체 여부를 예측하고 Accuracy, Precision, Recall, F1-Score, AUC를 잰다.
+if-else 규칙 6개(src/common/baseline.py)로 연체 여부를 예측하고 Accuracy, Precision, Recall, F1-Score, AUC를 잰다.
 규칙은 데이터에서 배우는 것이 없으므로 Train/Test 양쪽에서 재 보고, ML과의 비교에는 Test 값을 쓴다.
 
-실행: uv run python src/run_baseline.py → logs/baseline.log, results/baseline.json
+실행: uv run python src/steps/run_baseline.py → logs/baseline.log, results/baseline.json
 """
 
 import json
+import sys
+from pathlib import Path
 
 import pandas as pd
 
-from baseline import RULES, predict_frame, rule_hits, spec_example_predict, which_rule
-from config import RESULT_DIR
-from data import load_data, split_data
-from metrics import clf_metrics
-from utils import Logger
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/를 찾는 길에 넣어 common을 부른다
+from common.baseline import RULES, predict_frame, rule_hits, spec_example_predict, which_rule
+from common.config import RESULT_DIR
+from common.data import load_data, split_data
+from common.metrics import clf_metrics
+from common.utils import Logger
 
 
 def fmt(m):

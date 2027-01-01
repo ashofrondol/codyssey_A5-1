@@ -10,8 +10,8 @@
 기존 결과(logs/classification.log 등)는 바꾸지 않는다. 이 스크립트는 자기 로그만 쓴다.
 
 실행 (저장소 맨 위에서):
-    uv run --extra compare python src/compare_frameworks.py   # XGBoost 포함 (pip: requirements.txt에 이미 포함)
-    uv run python src/compare_frameworks.py                   # XGBoost 없이 sklearn만
+    uv run --extra compare python src/experiments/compare_frameworks.py   # XGBoost 포함 (pip: requirements.txt에 이미 포함)
+    uv run python src/experiments/compare_frameworks.py                   # XGBoost 없이 sklearn만
 → logs/compare_frameworks.log, results/compare_frameworks.json
 """
 
@@ -30,6 +30,7 @@ if sys.platform == "darwin" and "A51_OMP" not in os.environ:
 
 import json
 import time
+from pathlib import Path
 
 import numpy as np
 from sklearn.base import BaseEstimator, TransformerMixin, clone
@@ -45,10 +46,11 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from threadpoolctl import threadpool_limits
 
-from config import RESULT_DIR, SEED
-from data import cv_splitter, load_data, split_data
-from features import FinanceFeatureEngineer
-from utils import Logger
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/를 찾는 길에 넣어 common을 부른다
+from common.config import RESULT_DIR, SEED
+from common.data import cv_splitter, load_data, split_data
+from common.features import FinanceFeatureEngineer
+from common.utils import Logger
 
 
 def add_features(X):

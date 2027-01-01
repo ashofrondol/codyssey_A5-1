@@ -7,7 +7,7 @@
 import pandas as pd
 from sklearn.model_selection import KFold, StratifiedKFold, train_test_split
 
-from config import CLF_TARGET, CV_FOLDS, DATA_PATH, FEATURES, REG_TARGET, SEED, TEST_SIZE
+from common.config import CLF_TARGET, CV_FOLDS, DATA_PATH, FEATURES, REG_TARGET, SEED, TEST_SIZE
 
 
 def load_data(path=DATA_PATH):

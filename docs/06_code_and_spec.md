@@ -22,26 +22,26 @@
 
 | 단계 | 한 일 | 코드 | 결과 |
 |---|---|---|---|
-| 데이터 | 명세 코드 그대로 `finance_data.csv` 생성 (10,000건, 연체 12.01%) | [src/data_gen.py](../src/data_gen.py), [src/explore_data.py](../src/explore_data.py) | [로그](../logs/explore_data.log), [그림](../figures/data_overview.png) |
-| 베이스라인 | if-else 규칙 6개 | [src/baseline.py](../src/baseline.py), [src/run_baseline.py](../src/run_baseline.py) | [로그](../logs/baseline.log) |
-| 파이프라인 | `Pipeline` + `ColumnTransformer`(대치 → 스케일링 / 대치 → One-Hot), Train에서만 fit | [src/preprocess.py](../src/preprocess.py), [src/check_pipeline.py](../src/check_pipeline.py) | [누수 점검 로그](../logs/check_pipeline.log) |
-| 회귀 | Ridge, Lasso × Alpha 0.01\~100, 계수 변화 그래프, RMSE·MAE·R² | [src/run_regression.py](../src/run_regression.py) | [로그](../logs/regression.log), [그림](../figures/regression_coef_path.png) |
-| 분류 | 로지스틱 회귀(불균형 처리 없음/balanced/SMOTE), 결정 트리, Random Forest, HistGradientBoosting + GridSearchCV | [src/run_classification.py](../src/run_classification.py) | [로그](../logs/classification.log), [혼동 행렬](../figures/clf_confusion_matrix.png), [ROC](../figures/clf_roc_curve.png) |
-| 정책 | 비용 기준 임계값, 승인/보류/거절 3구간 | [src/run_policy.py](../src/run_policy.py) | [로그](../logs/policy.log), [그림](../figures/policy_threshold.png) |
-| 보너스 | 직접 만든 Transformer, `.py` 모듈화, Learning Curve | [src/features.py](../src/features.py), [src/run_bonus.py](../src/run_bonus.py) | [로그](../logs/bonus.log), [그림](../figures/bonus_learning_curve.png) |
-| 모델 동작 | 고객 한 명으로 전처리, 가중합, 시그모이드, 트리 경로, 숲의 평균, 부스팅 단계를 따라가기 | [src/explain_models.py](../src/explain_models.py) | [로그](../logs/explain_models.log), [그림](../figures/explain_linear.png) |
-| 프레임워크 비교 | 직접 만든 변환기 vs 내장 변환기, Pipeline 내부 호출, sklearn vs XGBoost | [src/compare_frameworks.py](../src/compare_frameworks.py) | [로그](../logs/compare_frameworks.log) |
+| 데이터 | 명세 코드 그대로 `finance_data.csv` 생성 (10,000건, 연체 12.01%) | [src/data_gen.py](../src/data_gen.py), [src/steps/explore_data.py](../src/steps/explore_data.py) | [로그](../logs/explore_data.log), [그림](../figures/data_overview.png) |
+| 베이스라인 | if-else 규칙 6개 | [src/common/baseline.py](../src/common/baseline.py), [src/steps/run_baseline.py](../src/steps/run_baseline.py) | [로그](../logs/baseline.log) |
+| 파이프라인 | `Pipeline` + `ColumnTransformer`(대치 → 스케일링 / 대치 → One-Hot), Train에서만 fit | [src/common/preprocess.py](../src/common/preprocess.py), [src/steps/check_pipeline.py](../src/steps/check_pipeline.py) | [누수 점검 로그](../logs/check_pipeline.log) |
+| 회귀 | Ridge, Lasso × Alpha 0.01\~100, 계수 변화 그래프, RMSE·MAE·R² | [src/steps/run_regression.py](../src/steps/run_regression.py) | [로그](../logs/regression.log), [그림](../figures/regression_coef_path.png) |
+| 분류 | 로지스틱 회귀(불균형 처리 없음/balanced/SMOTE), 결정 트리, Random Forest, HistGradientBoosting + GridSearchCV | [src/steps/run_classification.py](../src/steps/run_classification.py) | [로그](../logs/classification.log), [혼동 행렬](../figures/clf_confusion_matrix.png), [ROC](../figures/clf_roc_curve.png) |
+| 정책 | 비용 기준 임계값, 승인/보류/거절 3구간 | [src/steps/run_policy.py](../src/steps/run_policy.py) | [로그](../logs/policy.log), [그림](../figures/policy_threshold.png) |
+| 보너스 | 직접 만든 Transformer, `.py` 모듈화, Learning Curve | [src/common/features.py](../src/common/features.py), [src/steps/run_bonus.py](../src/steps/run_bonus.py) | [로그](../logs/bonus.log), [그림](../figures/bonus_learning_curve.png) |
+| 모델 동작 | 고객 한 명으로 전처리, 가중합, 시그모이드, 트리 경로, 숲의 평균, 부스팅 단계를 따라가기 | [src/steps/explain_models.py](../src/steps/explain_models.py) | [로그](../logs/explain_models.log), [그림](../figures/explain_linear.png) |
+| 프레임워크 비교 | 직접 만든 변환기 vs 내장 변환기, Pipeline 내부 호출, sklearn vs XGBoost | [src/experiments/compare_frameworks.py](../src/experiments/compare_frameworks.py) | [로그](../logs/compare_frameworks.log) |
 
 ## 전처리 → 학습 → 평가 흐름
 
 ```
 finance_data.csv
-   │  src/data.py: load_data()  (파일은 읽기만)
+   │  src/common/data.py: load_data()  (파일은 읽기만)
    ▼
 split_data()  ── 8:2 층화 분할, random_state=42 ──┐
    │ X_train(8,000), y_train                     │ X_test(2,000), y_test  ← 마지막 평가에만
    ▼                                             │
-make_pipeline(model)  (src/preprocess.py)        │
+make_pipeline(model)  (src/common/preprocess.py)        │
  ┌──────────────────────────────────────────┐    │
  │ [선택] FinanceFeatureEngineer             │    │
  │ ColumnTransformer                         │    │
@@ -57,11 +57,11 @@ best_estimator_ ───────── predict / predict_proba(X_test) ─�
 ```
 
 **데이터 누수 방지: fit을 하는 곳** — 전처리 객체(Imputer, Scaler, Encoder, SMOTE)를 따로 fit하는 코드는 없다. 모두 Pipeline 안에 있고, Pipeline의 fit은 아래에서만 부른다.
-- [src/run_regression.py](../src/run_regression.py): `make_pipeline(model).fit(X_train, y_train)`, `GridSearchCV(...).fit(X_train, y_train)`
-- [src/run_classification.py](../src/run_classification.py): `models[name].fit(X_train, y_train)`, `GridSearchCV(...).fit(X_train, y_train)`, `cross_val_score(..., X_train, y_train)`
-- [src/run_policy.py](../src/run_policy.py): 임계값을 `cross_val_predict(..., X_train, y_train)`의 OOF 확률로 정한다.
+- [src/steps/run_regression.py](../src/steps/run_regression.py): `make_pipeline(model).fit(X_train, y_train)`, `GridSearchCV(...).fit(X_train, y_train)`
+- [src/steps/run_classification.py](../src/steps/run_classification.py): `models[name].fit(X_train, y_train)`, `GridSearchCV(...).fit(X_train, y_train)`, `cross_val_score(..., X_train, y_train)`
+- [src/steps/run_policy.py](../src/steps/run_policy.py): 임계값을 `cross_val_predict(..., X_train, y_train)`의 OOF 확률로 정한다.
 - X_test에는 `predict`, `predict_proba`, `permutation_importance`(이미 학습한 모델의 평가)만 쓴다.
-- [src/check_pipeline.py](../src/check_pipeline.py)가 숫자로 확인한다. Scaler가 배운 평균은 Train 평균과 같고(예: 나이 44.7638), 전체 평균(44.6204)과는 다르다. Imputer 값은 Train 중앙값과 같다.
+- [src/steps/check_pipeline.py](../src/steps/check_pipeline.py)가 숫자로 확인한다. Scaler가 배운 평균은 Train 평균과 같고(예: 나이 44.7638), 전체 평균(44.6204)과는 다르다. Imputer 값은 Train 중앙값과 같다.
 
 **회귀와 분류의 공통/개별 설계**
 - 공통: 같은 `split_data()`(같은 Train/Test 행), 같은 `build_preprocessor()`, 같은 입력 6개.
@@ -91,7 +91,7 @@ forest = rf.named_steps["model"]                  # shap.TreeExplainer(forest)
 ```
 
 - joblib 파일은 **같은 scikit-learn 버전**에서 읽어야 안전하다. 저장 버전은 `metadata.json`의 `sklearn_version`에 있다. 버전이 다르면 `uv run python src/run_all.py`로 다시 학습하면 된다. seed가 같아 같은 모델이 나온다.
-- A5-2에서 같은 Train/Test 행이 필요하면 `src/data.py`를 그대로 복사하거나 `metadata.json`의 `test_index`를 쓴다.
+- A5-2에서 같은 Train/Test 행이 필요하면 `src/common/data.py`를 그대로 복사하거나 `metadata.json`의 `test_index`를 쓴다.
 - RF는 `class_weight='balanced'`로 학습해 확률이 위쪽으로 치우쳐 있다. A5-2 명세의 "연체 확률 0.5 이상 = 거절 케이스" 기준을 쓸 때 참고한다.
 
 ## 명세 기준별 결과
@@ -137,15 +137,15 @@ forest = rf.named_steps["model"]                  # shap.TreeExplainer(forest)
 
 ### 2. 규칙 기반 베이스라인 구현
 
-- [x] if-else 규칙 6개로 예측한다. → [src/baseline.py](../src/baseline.py)의 `rule_based_predict`
+- [x] if-else 규칙 6개로 예측한다. → [src/common/baseline.py](../src/common/baseline.py)의 `rule_based_predict`
 - [x] Accuracy, Precision, Recall, F1-Score를 측정한다. → Test 0.8155, 0.3752, 0.8083, 0.5125
 - [x] 베이스라인 vs ML 비교표를 README에 넣는다. → [성능 비교 리포트](../README.md#성능-비교-리포트-규칙-vs-머신러닝)
 
 ### 3. 데이터 파이프라인
 
-- [x] `Pipeline`과 `ColumnTransformer`로 전처리를 모듈화한다. → [src/preprocess.py](../src/preprocess.py)
+- [x] `Pipeline`과 `ColumnTransformer`로 전처리를 모듈화한다. → [src/common/preprocess.py](../src/common/preprocess.py)
 - [x] 수치형은 대치 후 스케일링, 범주형은 인코딩한다. → 범주형은 보너스 Transformer의 `age_group`으로 실제 동작을 확인했다
-- [x] 스케일러와 인코더는 Train Set에서만 fit한다. → [src/check_pipeline.py](../src/check_pipeline.py)
+- [x] 스케일러와 인코더는 Train Set에서만 fit한다. → [src/steps/check_pipeline.py](../src/steps/check_pipeline.py)
 - [x] Train/Test 8:2, stratified, `random_state=42`
 - [x] 5-fold Cross-Validation
 - [x] SMOTE도 Train에서만 적용한다 (imblearn Pipeline).

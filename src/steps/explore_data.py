@@ -4,18 +4,21 @@
 - "전부 정상(0)이라고 찍는" 모델의 Accuracy를 계산해, 불균형 데이터에서 Accuracy가 왜 부적절한지 숫자로 보인다.
 - 각 변수와 두 타겟의 상관을 본다.
 
-실행: uv run python src/explore_data.py → logs/explore_data.log, figures/data_overview.png
+실행: uv run python src/steps/explore_data.py → logs/explore_data.log, figures/data_overview.png
 """
 
 import json
+import sys
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-from config import CLF_TARGET, FEATURE_KO, FEATURES, REG_TARGET, RESULT_DIR
-from data import load_data, split_data
-from metrics import clf_metrics
-from utils import Logger, save_fig
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/를 찾는 길에 넣어 common을 부른다
+from common.config import CLF_TARGET, FEATURE_KO, FEATURES, REG_TARGET, RESULT_DIR
+from common.data import load_data, split_data
+from common.metrics import clf_metrics
+from common.utils import Logger, save_fig
 
 
 def main():

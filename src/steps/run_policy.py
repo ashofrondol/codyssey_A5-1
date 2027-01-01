@@ -11,10 +11,12 @@
 - 거절: P(연체) ≥ t_high  (Train OOF 기준 거절한 사람 중 70% 이상이 실제 연체 = Precision 70%)
 - 보류: 그 사이 → 심사역이 서류를 더 보고 사람이 결정
 
-실행: uv run python src/run_policy.py (run_classification.py 다음) → logs/policy.log, figures/policy_threshold.png, models/policy.json
+실행: uv run python src/steps/run_policy.py (run_classification.py 다음) → logs/policy.log, figures/policy_threshold.png, models/policy.json
 """
 
 import json
+import sys
+from pathlib import Path
 
 import joblib
 import matplotlib.pyplot as plt
@@ -23,10 +25,11 @@ from sklearn.base import clone
 from sklearn.metrics import confusion_matrix
 from sklearn.model_selection import cross_val_predict
 
-from config import MODEL_DIR, RESULT_DIR
-from data import cv_splitter, load_data, split_data
-from metrics import clf_metrics
-from utils import Logger, save_fig
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/를 찾는 길에 넣어 common을 부른다
+from common.config import MODEL_DIR, RESULT_DIR
+from common.data import cv_splitter, load_data, split_data
+from common.metrics import clf_metrics
+from common.utils import Logger, save_fig
 
 COST_FN = 5.0   # 연체자를 승인했을 때
 COST_FP = 1.0   # 정상 고객을 거절했을 때

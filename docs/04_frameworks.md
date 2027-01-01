@@ -17,12 +17,12 @@
 
 ## 비교 방법
 
-이 저장소에서 직접 만든 것과, 실제로 많이 쓰는 라이브러리를 같은 데이터로 비교했다. 출처: [logs/compare_frameworks.log](../logs/compare_frameworks.log), 코드: [src/compare_frameworks.py](../src/compare_frameworks.py)
+이 저장소에서 직접 만든 것과, 실제로 많이 쓰는 라이브러리를 같은 데이터로 비교했다. 출처: [logs/compare_frameworks.log](../logs/compare_frameworks.log), 코드: [src/experiments/compare_frameworks.py](../src/experiments/compare_frameworks.py)
 
 **실행 방법**: XGBoost는 명세가 허용한 선택 라이브러리다. 핵심 파이프라인에서는 쓰지 않고 이 비교 실험에서만 쓴다. 버전(2.1.4)은 `pyproject.toml`의 선택 그룹 `compare`와 `requirements.txt`에 적었다.
 
 ```bash
-uv run --extra compare python src/compare_frameworks.py
+uv run --extra compare python src/experiments/compare_frameworks.py
 ```
 
 - `--extra compare` 없이 실행하면 XGBoost 줄만 건너뛴다. pip은 `requirements.txt`에 이미 들어 있다.
@@ -43,7 +43,7 @@ uv run --extra compare python src/compare_frameworks.py
 
 ## 2. 규칙 기반 베이스라인 vs 머신러닝
 
-| | 규칙 기반 (`src/baseline.py`) | 머신러닝 |
+| | 규칙 기반 (`src/common/baseline.py`) | 머신러닝 |
 |---|---|---|
 | 기준값을 누가 정하나 | 사람이 상식으로 (예: 연 소득 < 2,500) | 데이터에서 찾는다 (예: 결정 트리의 연 소득 ≤ 4,310.5, 로지스틱 회귀 계수 −1.99) |
 | 출력 | 0/1만 (확률 없음) | 0\~1 연체 확률 → 임계값을 비용에 맞게 조정 가능 |

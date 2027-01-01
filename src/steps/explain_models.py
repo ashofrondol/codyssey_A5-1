@@ -11,12 +11,14 @@
 저장하지 않은 결정 트리와 HistGradientBoosting은 run_classification.py가 고른 파라미터
 (results/classification.json)로 같은 Train에서 다시 학습한 뒤 Test AUC가 같은지 확인한다.
 
-실행: uv run python src/explain_models.py (run_classification.py, run_policy.py 다음)
+실행: uv run python src/steps/explain_models.py (run_classification.py, run_policy.py 다음)
      → logs/explain_models.log, figures/explain_*.png
 """
 
 import copy
 import json
+import sys
+from pathlib import Path
 
 import joblib
 import matplotlib.pyplot as plt
@@ -26,10 +28,11 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import log_loss, roc_auc_score
 from sklearn.tree import DecisionTreeClassifier, plot_tree
 
-from config import FEATURE_KO, FEATURES, MODEL_DIR, RESULT_DIR, SEED
-from data import load_data, split_data
-from preprocess import make_pipeline
-from utils import Logger, save_fig
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # src/를 찾는 길에 넣어 common을 부른다
+from common.config import FEATURE_KO, FEATURES, MODEL_DIR, RESULT_DIR, SEED
+from common.data import load_data, split_data
+from common.preprocess import make_pipeline
+from common.utils import Logger, save_fig
 
 CUSTOMER_ID = 3220   # Test에 있는 고객 한 명 (59세, 연 소득 4,095만원, 부채 비율 0.60, 6개월 연체 2회, 실제 연체)
 KO = [FEATURE_KO[f] for f in FEATURES]

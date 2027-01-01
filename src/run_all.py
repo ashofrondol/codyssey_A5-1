@@ -2,7 +2,7 @@
 
 실행: uv run python src/run_all.py (저장소 맨 위 폴더에서)
 
-src/compare_frameworks.py는 XGBoost를 선택 그룹 compare로 설치해 실행하는 비교 실험이라 여기에 넣지 않았다(docs/04_frameworks.md).
+src/experiments/의 비교 실험(프레임워크 비교, AutoML, 계보 그림)은 필수 과정이 아니라서 여기에 넣지 않았다.
 """
 
 import subprocess
@@ -15,14 +15,14 @@ ROOT = SRC.parent                       # 저장소 맨 위: finance_data.csv, l
 
 STEPS = [
     "data_gen.py",
-    "explore_data.py",
-    "run_baseline.py",
-    "check_pipeline.py",
-    "run_regression.py",
-    "run_classification.py",
-    "run_policy.py",
-    "run_bonus.py",
-    "explain_models.py",
+    "steps/explore_data.py",
+    "steps/run_baseline.py",
+    "steps/check_pipeline.py",
+    "steps/run_regression.py",
+    "steps/run_classification.py",
+    "steps/run_policy.py",
+    "steps/run_bonus.py",
+    "steps/explain_models.py",
 ]
 
 

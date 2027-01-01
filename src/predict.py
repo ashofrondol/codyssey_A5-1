@@ -21,7 +21,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from config import FEATURES, MODEL_DIR
+from common.config import FEATURES, MODEL_DIR
 
 
 def load_models():
